@@ -1,11 +1,13 @@
 import { useDroppable } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { Plus } from 'lucide-react'
+import { useCallback } from 'react'
 import type { Deal, StageKey } from '../../api/types'
 import { usd } from '../../lib/format'
 import { columnFigures } from '../../lib/pipeline'
 import { isClosed, stage as stageOf } from '../../lib/stages'
 import { CountPill } from '../Pill'
+import { FADE_BELOW, useMoreBelow } from '../useMoreBelow'
 import { SortableDealCard } from './DealCard'
 
 type ColumnProps = {
@@ -25,6 +27,14 @@ export function Column({ stage, ids, deals, figuresFrom, onAdd }: ColumnProps) {
   const s = stageOf(stage)
   const figures = columnFigures(figuresFrom)
   const { setNodeRef, isOver } = useDroppable({ id: columnId(stage) })
+  const [fadeRef, more] = useMoreBelow<HTMLUListElement>()
+  const listRef = useCallback(
+    (node: HTMLUListElement | null) => {
+      setNodeRef(node)
+      fadeRef(node)
+    },
+    [setNodeRef, fadeRef],
+  )
 
   return (
     <section
@@ -47,10 +57,17 @@ export function Column({ stage, ids, deals, figuresFrom, onAdd }: ColumnProps) {
         <div className="text-[11px] text-ink-muted">
           Expected <span className="mono" data-testid="column-expected">{usd(figures.expected)}</span>
         </div>
-        {isClosed(stage) && <div className="mt-1.5 text-[11px] text-ink-muted">Closed in the last 30 days</div>}
       </div>
+      {isClosed(stage) && <div className="mt-1.5 text-[11px] text-ink-muted">Closed in the last 30 days</div>}
       <SortableContext id={columnId(stage)} items={ids} strategy={verticalListSortingStrategy}>
-        <ul ref={setNodeRef} className="m-0 max-h-[max(320px,calc(100vh-390px))] min-h-[64px] overflow-y-auto p-0" aria-label={`${s.name} deals`}>
+        {/* Tall enough for the board to fit the window (431px is the band, the column's
+            heading and foot, and the page's margin); a longer column scrolls by itself. */}
+        <ul
+          ref={listRef}
+          className="m-0 max-h-[max(320px,calc(100vh-431px))] min-h-[64px] overflow-y-auto p-0"
+          style={more ? FADE_BELOW : undefined}
+          aria-label={`${s.name} deals`}
+        >
           {ids.map((id) => {
             const deal = deals.get(id)
             return deal ? <SortableDealCard key={id} deal={deal} /> : null

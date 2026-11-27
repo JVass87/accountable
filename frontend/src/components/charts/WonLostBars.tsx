@@ -12,11 +12,11 @@ export function WonLostBars({ months }: { months: { month: string; won: number; 
 
   return (
     <div role="img" aria-label={`Deals won and lost by month. ${data.map((d) => `${d.full}: ${d.won} won, ${d.lost} lost`).join('; ')}.`}>
-      <ResponsiveContainer width="100%" height={300} initialDimension={{ width: 360, height: 300 }}>
-        <BarChart data={data} margin={{ top: 8, right: 0, bottom: 0, left: 0 }} barCategoryGap="30%">
+      <ResponsiveContainer width="100%" height={330} initialDimension={{ width: 360, height: 330 }}>
+        <BarChart data={data} margin={{ top: 8, right: 0, bottom: 0, left: 0 }}>
           <CartesianGrid vertical={false} stroke={GRID} />
-          <XAxis dataKey="label" axisLine={false} tickLine={false} tick={AXIS_TICK} interval={0} />
-          <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={AXIS_TICK} width={24} />
+          <XAxis dataKey="label" axisLine={false} tickLine={false} tick={AXIS_TICK} tickMargin={8} height={26} interval={0} />
+          <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={AXIS_TICK} width={20} />
           <Tooltip
             cursor={{ fill: '#F5F8F9' }}
             content={({ active, payload }) => {
@@ -33,7 +33,7 @@ export function WonLostBars({ months }: { months: { month: string; won: number; 
             dataKey="won"
             stackId="closed"
             fill="#06D6A0"
-            maxBarSize={14}
+            barSize={14}
             isAnimationActive={false}
             shape={(props: ShapeProps) => <Rectangle {...props} radius={props.payload?.lost ? 0 : [4, 4, 0, 0]} />}
           />
@@ -41,7 +41,7 @@ export function WonLostBars({ months }: { months: { month: string; won: number; 
             dataKey="lost"
             stackId="closed"
             fill="#073B4C"
-            maxBarSize={14}
+            barSize={14}
             isAnimationActive={false}
             shape={(props: ShapeProps) => {
               // A 2px gap above the won bar.

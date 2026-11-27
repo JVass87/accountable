@@ -10,6 +10,7 @@ export default defineConfig({
   workers: 1,
   fullyParallel: false,
   retries: 0,
+  forbidOnly: true, // a stray test.only would quietly skip every other test
   timeout: 30_000,
   expect: { timeout: 7_000 },
   reporter: [['list']],

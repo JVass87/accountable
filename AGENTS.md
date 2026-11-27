@@ -13,5 +13,8 @@ Update `docs/STATUS.md` when you finish a piece of work
 ## Commands
 
 - `npm run dev`: installs what's missing, starts the backend (port 8000) and the frontend (port 5173), and opens the app
-- `npm test`: the type check, then pytest, Vitest and Playwright; stops at the first failure
+- `npm test`: runs every check: the type check (tsc), the backend unit tests (pytest), the frontend unit tests (Vitest) and the end-to-end tests (Playwright). It carries on after a failure so you see them all, prints a summary, and exits with 1 if any check failed. Run it before you call a piece of work done; it must pass
+  - One check at a time: `npm run typecheck`, `npm run test:backend`, `npm run test:frontend`, `npm run test:e2e`
+  - The end-to-end tests start their own copy of the app on ports 5174 and 8001 with `data/e2e.db`, so they can run while the app is open. They need Google Chrome installed
+  - A test left focused with `.only` fails the run, because it would skip every other test
 - `npm run seed`: resets the data to the sample data, after asking for `yes` (`npm run seed -- --yes` skips the question)

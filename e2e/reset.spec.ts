@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process'
+import { execSync } from 'node:child_process'
 import { expect, test } from './fixtures'
 import { apiGet, findByName, openSection, row, search } from './helpers'
 
@@ -14,10 +14,9 @@ test('npm run seed -- --yes brings back the sample data', async ({ page, request
   await expect(row(page, 'Cobalt Freight')).toHaveCount(0)
 
   // The reset command, against the tests' own database, while the app runs.
-  const output = execFileSync('npm', ['run', 'seed', '--', '--yes'], {
+  const output = execSync('npm run seed -- --yes', {
     cwd: process.cwd(),
     env: { ...process.env, ACCOUNTABLE_DB: 'data/e2e.db' },
-    shell: process.platform === 'win32',
     encoding: 'utf-8',
   })
   expect(output).toContain('The sample data is loaded.')

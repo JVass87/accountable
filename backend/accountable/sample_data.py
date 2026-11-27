@@ -140,22 +140,14 @@ DEALS: list[DealSpec] = [
     DealSpec("meridian_sub", "Platform subscription, 3 years", "dana", "qualified", 128_000, close_in_days=63, probability=30),
     DealSpec("onboarding", "Onboarding and training", "nora", "qualified", 8_000, close_in_days=-7),
     DealSpec("vault", "Document vault licences", "grace", "qualified", 27_000, close_in_days=25),
-    DealSpec("bluestem_analytics", "Analytics add-on", "noah", "qualified", 21_500, close_in_days=69),
+    DealSpec("bluestem_analytics", "Analytics add-on", "sam", "qualified", 21_500, close_in_days=69),
     DealSpec("pinecrest_support", "Premium support renewal", "amir", "qualified", 15_000, close_in_days=18),
     DealSpec("seats", "50 additional seats", "olivia", "qualified", 30_000, close_in_days=48, last_move=(3, 11, 0)),
     # Proposal
     DealSpec("cobalt_sub", "Platform subscription, 3 years", "marcus", "proposal", 185_000, close_in_days=56, probability=40),
     DealSpec("harbor_impl", "Implementation services", "priya", "proposal", 56_000, close_in_days=33),
     DealSpec("larkspur_support", "Premium support", "tomas", "proposal", 14_500, close_in_days=-3),
-    DealSpec(
-        "compliance",
-        "Compliance module",
-        "paul",
-        "proposal",
-        44_000,
-        close_in_days=14,
-        path=("new", "qualified", "proposal", "negotiation", "proposal"),
-    ),
+    DealSpec("compliance", "Compliance module", "elena", "proposal", 44_000, close_in_days=14),
     DealSpec("juniper_sub", "Platform subscription", "lucia", "proposal", 72_000, close_in_days=64, last_move=(1, 15, 10)),
     DealSpec("field", "Field team licences", "rosa", "proposal", 38_000, close_in_days=22),
     # Negotiation
@@ -198,7 +190,8 @@ DEALS: list[DealSpec] = [
     ),
     DealSpec("northgate_sub", "Platform subscription", "olivia", "won", 31_000, when=(10, 15)),
     DealSpec("tide_pilot", "Pilot licences", "elena", "won", 24_000, when=(11, 10)),
-    # Lost: two in the last 30 days, lost from different stages
+    # Lost: two in the last 30 days, lost from different stages. Two were lost from each
+    # stage, so the funnel shows mockup 3's figures: $2,342,500 at New down to $741,500 Won.
     DealSpec(
         "juniper_analytics", "Analytics add-on", "lucia", "lost", 19_000, when=("days", 14),
         path=("new", "qualified", "proposal", "negotiation", "lost"),
@@ -212,17 +205,14 @@ DEALS: list[DealSpec] = [
         path=("new", "qualified", "lost"),
     ),
     DealSpec("guest_app", "Guest app licences", "owen", "lost", 15_000, when=(2, 5), path=("new", "lost")),
+    DealSpec("scheduling", "Clinic scheduling module", "laura", "lost", 12_500, when=(4, 23), path=("new", "lost")),
     DealSpec(
-        "scheduling", "Clinic scheduling module", "laura", "lost", 27_500, when=(4, 23),
-        path=("new", "qualified", "proposal", "lost"),
-    ),
-    DealSpec(
-        "quarry_sub", "Platform subscription", "jack", "lost", 88_000, when=(6, 14),
+        "quarry_sub", "Platform subscription", "jack", "lost", 96_000, when=(6, 14),
         path=("new", "qualified", "proposal", "negotiation", "lost"),
     ),
-    DealSpec("reporting", "Reporting add-on", "raj", "lost", 12_000, when=(8, 9), path=("new", "qualified", "lost")),
+    DealSpec("reporting", "Reporting add-on", "raj", "lost", 9_000, when=(8, 9), path=("new", "qualified", "lost")),
     DealSpec(
-        "mobile_app", "Mobile app licences", "zoe", "lost", 9_500, when=(10, 26),
+        "mobile_app", "Mobile app licences", "zoe", "lost", 14_000, when=(10, 26),
         path=("new", "qualified", "proposal", "lost"),
     ),
 ]
@@ -248,7 +238,7 @@ class ActivitySpec:
 RECENT: list[ActivitySpec] = [
     ActivitySpec("call", "Walked the COO through the rollout plan. They want pricing per site.", contact="sam", at=("min", 62)),
     ActivitySpec("email", "Sent the order form back for countersignature.", deal="northgate_support", at=("min", 185)),
-    ActivitySpec("note", "Procurement asked for a three-year price lock.", deal="fernhill_sub", at=(1, 11, 20)),
+    ActivitySpec("note", "Procurement asked for a three-year price lock.", deal="fernhill_sub", at=(1, 16, 20)),
     ActivitySpec("call", "Intro call. They track customers in a shared spreadsheet today.", contact="dana", at=(2, 14, 30)),
     ActivitySpec("email", "Shared the security overview and data processing terms.", deal="oakline_impl", at=(2, 10, 5)),
     ActivitySpec("note", "Budget approved for Q1. Decision expected mid-January.", deal="meridian_sub", at=(4, 16, 45)),
@@ -261,8 +251,8 @@ FOLLOW_UPS: list[ActivitySpec] = [
     ActivitySpec("email", "Send answers to the security questionnaire", deal="oakline_impl", at=(10, 15, 30), follow_up_in_days=-3),
     ActivitySpec("call", "Ask for pilot feedback", contact="marcus", at=(11, 9, 15), follow_up_in_days=-2),
     ActivitySpec("note", "Chase the countersigned order form", deal="northgate_support", at=(12, 16, 0), follow_up_in_days=-1),
-    ActivitySpec("note", "Send per-site pricing", deal="rollout", at=(6, 13, 0), follow_up_in_days=0),
-    ActivitySpec("email", "Book the onboarding kickoff", contact="elena", at=(8, 11, 0), follow_up_in_days=0),
+    ActivitySpec("note", "Send per-site pricing", deal="rollout", at=(8, 13, 0), follow_up_in_days=0),
+    ActivitySpec("email", "Book the onboarding kickoff", contact="elena", at=(6, 11, 0), follow_up_in_days=0),
     ActivitySpec("note", "Demo for the finance team", deal="meridian_sub", at=(13, 14, 0), follow_up_in_days=3),
     ActivitySpec("email", "Send the add-on quote", deal="pinecrest_analytics", at=(14, 10, 30), follow_up_in_days=4),
     ActivitySpec("call", "Set up a reference call", deal="fernhill_sub", at=(15, 12, 0), follow_up_in_days=5),

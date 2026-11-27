@@ -6,15 +6,47 @@ import { ChartTooltip } from './ChartTooltip'
 
 const WIDTH = 220
 const ROW = 50
+const GAP = 3
+const NARROWEST = 40
 
-type Point = { name: string; value: number; deals: number; fill: string }
+type Point = { name: string; value: number; deals: number; fill: string; top: number; bottom: number }
+
+type StepProps = { y?: number; height?: number; payload?: Point }
+
+/** One step: as wide as its value at the top, the next step's width at the bottom (mockup 3). */
+function Step({ y = 0, height = 0, payload }: StepProps) {
+  if (!payload) return null
+  const middle = WIDTH / 2
+  const top = y + GAP / 2
+  const bottom = y + height - GAP / 2
+  return (
+    <path
+      d={`M${middle - payload.top / 2},${top} H${middle + payload.top / 2} L${middle + payload.bottom / 2},${bottom} H${middle - payload.bottom / 2} Z`}
+      fill={payload.fill}
+    />
+  )
+}
 
 /**
  * The sales funnel: a tapered shape in the stage colors, with each stage's value,
  * number of deals and share of the value before listed beside it (spec 4.7).
  */
 export function Funnel({ steps }: { steps: FunnelStep[] }) {
-  const data: Point[] = steps.map((s) => ({ name: stage(s.stage).name, value: s.value, deals: s.deals, fill: stage(s.stage).color }))
+  const max = Math.max(...steps.map((s) => s.value), 0)
+  const widthOf = (value: number) => NARROWEST + (max > 0 ? value / max : 0) * (WIDTH - NARROWEST)
+  const data: Point[] = steps.map((s, i) => {
+    const top = widthOf(s.value)
+    const next = steps[i + 1]
+    return {
+      name: stage(s.stage).name,
+      value: s.value,
+      deals: s.deals,
+      fill: stage(s.stage).color,
+      top,
+      // The last step tapers a little, to finish the funnel.
+      bottom: next ? widthOf(next.value) : top * 0.8,
+    }
+  })
 
   return (
     <div className="grid grid-cols-[220px_1fr] items-center gap-[18px]">
@@ -31,7 +63,7 @@ export function Funnel({ steps }: { steps: FunnelStep[] }) {
               )
             }}
           />
-          <RechartsFunnel dataKey="value" data={data} isAnimationActive={false} lastShapeType="rectangle" stroke="#FFFFFF" strokeWidth={3} />
+          <RechartsFunnel dataKey="value" data={data} isAnimationActive={false} shape={(props: StepProps) => <Step {...props} />} />
         </FunnelChart>
       </div>
       <ol className="m-0 list-none p-0" aria-label="Value that reached each stage">

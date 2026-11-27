@@ -23,5 +23,6 @@ export default defineConfig({
     setupFiles: ['./src/test-setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
     css: false,
+    allowOnly: false, // a stray it.only would quietly skip every other test
   },
 })

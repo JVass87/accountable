@@ -18,6 +18,7 @@ export function PipelinePage() {
     <Layout
       title="Pipeline"
       accent="Drag a card to change its stage"
+      board
       figures={
         figures && (
           <div data-testid="board-figures">

@@ -82,30 +82,50 @@ export function Board({ board, onAdd }: { board: Pipeline; onAdd: (stage: StageK
     }),
   )
 
-  // Over a column, aim at its nearest card, so a drop below the last card lands at the bottom.
+  const boardRef = useRef<HTMLDivElement>(null)
+  const lastOver = useRef<UniqueIdentifier | null>(null)
+
   const collisionDetection: CollisionDetection = useCallback((args) => {
     const current = itemsRef.current
-    const hits = pointerWithin(args)
-    const overId = getFirstCollision(hits.length > 0 ? hits : rectIntersection(args), 'id')
-    if (overId === null || overId === undefined) return []
+    const pointer = args.pointerCoordinates
+    let overId: UniqueIdentifier | null | undefined
+    if (pointer) {
+      // With a mouse, only what's under the pointer counts. In the gap between two columns the card
+      // keeps its last target: going by what the card overlaps there made it bounce between the two
+      // columns for ever, as each made room for it in turn. Off the board, it has no target.
+      overId = getFirstCollision(pointerWithin(args), 'id')
+      if (overId == null) {
+        const board = boardRef.current?.getBoundingClientRect()
+        const onBoard = board && pointer.x >= board.left && pointer.x <= board.right && pointer.y >= board.top && pointer.y <= board.bottom
+        overId = onBoard ? lastOver.current : null
+      }
+    } else {
+      // The keyboard puts the card right on its target, so what it overlaps decides.
+      overId = getFirstCollision(rectIntersection(args), 'id')
+    }
+    if (overId == null) return []
+    // Over a column, aim at its nearest card, so a drop below the last card lands at the bottom.
     const stage = typeof overId === 'string' && overId.startsWith('column:') ? (overId.slice(7) as StageKey) : null
     if (stage && current && current[stage].length > 0) {
       const inColumn = args.droppableContainers.filter((c) => current[stage].includes(c.id as number))
       const nearest = closestCenter({ ...args, droppableContainers: inColumn })[0]
-      if (nearest) return [{ id: nearest.id }]
+      if (nearest) overId = nearest.id
     }
+    lastOver.current = overId
     return [{ id: overId }]
   }, [])
 
   const reset = () => {
     setItems(null)
     setActiveId(null)
+    lastOver.current = null
     noteDragEnd()
   }
 
   const onDragStart = ({ active: dragged }: DragStartEvent) => {
     setActiveId(dragged.id as number)
     setItems(idsOf(board))
+    lastOver.current = dragged.id
   }
 
   // Moving into another column: the card joins it above or below the card it's over.
@@ -191,7 +211,7 @@ export function Board({ board, onAdd }: { board: Pipeline; onAdd: (stage: StageK
         },
       }}
     >
-      <div className="grid grid-cols-6 items-start gap-3" data-testid="board">
+      <div ref={boardRef} className="grid grid-cols-6 items-start gap-3" data-testid="board">
         {board.columns.map((column) => (
           <Column
             key={column.stage}

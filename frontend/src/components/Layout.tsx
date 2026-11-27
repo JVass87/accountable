@@ -24,6 +24,8 @@ type LayoutProps = {
   figures?: ReactNode
   /** The page's main button, on the title row. */
   action?: ReactNode
+  /** The pipeline's columns: a shorter band, and lifted a little less over it (mockup 3). */
+  board?: boolean
   children: ReactNode
 }
 
@@ -90,7 +92,7 @@ export function BandFigures({ items }: { items: BandFigure[] }) {
         <div key={item.label}>
           <dt className="text-[12px] text-ink-on-dark-dim">{item.label}</dt>
           <dd
-            className={`mono m-0 mt-1 text-[24px] font-medium ${
+            className={`mono m-0 text-[24px] font-medium ${
               item.tone === 'alert' ? 'text-alert-on-dark' : item.tone === 'good' ? 'text-primary' : 'text-ink-on-dark'
             }`}
           >
@@ -104,7 +106,7 @@ export function BandFigures({ items }: { items: BandFigure[] }) {
 }
 
 /** The Midnight band (navigation, title, figures), then the page's panels lifted over it (spec 4.7). */
-export function Layout({ title, accent, figures, action, children }: LayoutProps) {
+export function Layout({ title, accent, figures, action, board = false, children }: LayoutProps) {
   return (
     <div className="min-h-screen bg-page pb-7">
       <ConnectionBanner />
@@ -117,10 +119,10 @@ export function Layout({ title, accent, figures, action, children }: LayoutProps
             {action && <div className="ml-auto self-center">{action}</div>}
           </div>
           {figures}
-          <div className="h-24" />
+          <div className={board ? 'h-[84px]' : 'h-24'} />
         </div>
       </header>
-      <main className="-mt-[72px] px-6">
+      <main className={`${board ? '-mt-[68px]' : '-mt-[72px]'} px-6`}>
         <div className="mx-auto max-w-[1440px]">{children}</div>
       </main>
     </div>

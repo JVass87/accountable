@@ -8,7 +8,6 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const isWindows = process.platform === 'win32'
 
 function stop(message) {
   console.error(`\n${message}\n`)
@@ -39,11 +38,7 @@ const lock = join(root, 'package-lock.json')
 const needsInstall = !existsSync(marker) || (existsSync(lock) && statSync(lock).mtimeMs > statSync(marker).mtimeMs)
 if (needsInstall) {
   console.log('Installing the npm packages. The first time, this takes a minute or two...')
-  const install = spawnSync('npm', ['install', '--no-audit', '--no-fund'], {
-    cwd: root,
-    stdio: 'inherit',
-    shell: isWindows,
-  })
+  const install = spawnSync('npm install --no-audit --no-fund', { cwd: root, stdio: 'inherit', shell: true })
   if (install.status !== 0) {
     stop('Installing the npm packages failed. Check your internet connection, then run npm run dev again.')
   }

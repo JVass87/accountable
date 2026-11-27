@@ -13,6 +13,7 @@ import { Layout } from '../components/Layout'
 import { Panel } from '../components/Panel'
 import { CountPill } from '../components/Pill'
 import { KindIcon } from '../components/Timeline'
+import { FADE_BELOW, useMoreBelow } from '../components/useMoreBelow'
 import { followUpLabel, formatShortDay, monthName, percent, relativeTime, usd } from '../lib/format'
 
 /** "Priya Raman · Harbor Point Health", with the record as a link. */
@@ -29,7 +30,9 @@ function OnWhat({ activity }: { activity: Activity }) {
   )
 }
 
-function FollowUpRow({ activity, group, today }: { activity: Activity; group: 'overdue' | 'today' | 'upcoming'; today: string }) {
+type FollowUpRowProps = { activity: Activity; group: 'overdue' | 'today' | 'upcoming'; today: string; last: boolean }
+
+function FollowUpRow({ activity, group, today, last }: FollowUpRowProps) {
   const save = useSaveActivity()
   // Ticked at once; the follow-up leaves the list when the dashboard refreshes.
   const [ticked, setTicked] = useState(false)
@@ -46,11 +49,11 @@ function FollowUpRow({ activity, group, today }: { activity: Activity; group: 'o
       },
     )
   }
-  const when =
-    group === 'overdue' ? followUpLabel(activity.follow_up_date!, today) : group === 'today' ? 'Today' : formatShortDay(activity.follow_up_date!)
+  // Overdue ones say how late they are; the rest show their date, under the group's heading.
+  const when = group === 'overdue' ? followUpLabel(activity.follow_up_date!, today) : formatShortDay(activity.follow_up_date!)
 
   return (
-    <li className="flex items-start gap-2.5 border-b border-hair py-[9px] last:border-b-0">
+    <li className={`flex items-start gap-2.5 py-[9px] ${last ? '' : 'border-b border-hair'}`}>
       <input
         type="checkbox"
         checked={ticked}
@@ -78,7 +81,8 @@ const GROUPS = [
 
 export function FollowUpsPanel({ dashboard, className = '' }: { dashboard: Dashboard | undefined; className?: string }) {
   const groups = dashboard?.follow_ups
-  const empty = groups && groups.overdue.length + groups.today.length + groups.upcoming.length === 0
+  const shown = groups ? GROUPS.filter(({ key }) => groups[key].length > 0) : []
+  const [listRef, more] = useMoreBelow<HTMLDivElement>()
   return (
     <Panel
       title="Follow-ups"
@@ -86,21 +90,27 @@ export function FollowUpsPanel({ dashboard, className = '' }: { dashboard: Dashb
       aside={dashboard && dashboard.overdue_count > 0 ? <CountPill tone="alert">{dashboard.overdue_count} overdue</CountPill> : undefined}
       className={className}
     >
-      <div className="max-h-[300px] overflow-y-auto pr-1">
-        {empty && <p className="m-0 text-[13px] text-ink-muted">Nothing to follow up. Log an activity with a follow-up date to add one.</p>}
+      <div ref={listRef} className="max-h-[338px] overflow-y-auto" style={more ? FADE_BELOW : undefined}>
+        {groups && shown.length === 0 && (
+          <p className="m-0 text-[13px] text-ink-muted">Nothing to follow up. Log an activity with a follow-up date to add one.</p>
+        )}
         {groups &&
-          GROUPS.map(({ key, name }) =>
-            groups[key].length === 0 ? null : (
-              <section key={key} aria-label={name}>
-                <h3 className="m-0 mt-2.5 text-[11px] font-semibold text-ink-muted first:mt-0">{name}</h3>
-                <ul className="m-0 list-none p-0">
-                  {groups[key].map((activity) => (
-                    <FollowUpRow key={activity.id} activity={activity} group={key} today={dashboard!.today} />
-                  ))}
-                </ul>
-              </section>
-            ),
-          )}
+          shown.map(({ key, name }, g) => (
+            <section key={key} aria-label={name} className={g > 0 ? 'mt-2.5' : ''}>
+              <h3 className="m-0 text-[11px] font-semibold text-ink-muted">{name}</h3>
+              <ul className="m-0 list-none p-0">
+                {groups[key].map((activity, i) => (
+                  <FollowUpRow
+                    key={activity.id}
+                    activity={activity}
+                    group={key}
+                    today={dashboard!.today}
+                    last={g === shown.length - 1 && i === groups[key].length - 1}
+                  />
+                ))}
+              </ul>
+            </section>
+          ))}
       </div>
     </Panel>
   )
@@ -108,9 +118,10 @@ export function FollowUpsPanel({ dashboard, className = '' }: { dashboard: Dashb
 
 export function RecentActivityPanel({ dashboard, className = '' }: { dashboard: Dashboard | undefined; className?: string }) {
   const entries = dashboard?.recent_activity ?? []
+  const [listRef, more] = useMoreBelow<HTMLDivElement>()
   return (
     <Panel title="Recent activity" subtitle="The latest across every record" className={className}>
-      <div className="max-h-[300px] overflow-y-auto pr-1">
+      <div ref={listRef} className="max-h-[338px] overflow-y-auto" style={more ? FADE_BELOW : undefined}>
         {dashboard && entries.length === 0 && <p className="m-0 text-[13px] text-ink-muted">Nothing has happened yet.</p>}
         <ul className="m-0 list-none p-0">
           {entries.map((activity) => (
@@ -236,7 +247,7 @@ export function DashboardPage() {
                   <div className="mono text-[17px] font-medium" data-testid="won-total">
                     {usd(wonTotal)}
                   </div>
-                  <div className="text-[12px] text-ink-muted">
+                  <div className="mt-0.5 text-[12px] text-ink-muted">
                     {wonCount} {wonCount === 1 ? 'deal' : 'deals'} won
                   </div>
                 </div>
