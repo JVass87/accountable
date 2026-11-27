@@ -1,6 +1,6 @@
 # Plan: building the Accountable MVP
 
-This plan builds the MVP described in `docs/intent.md` and `docs/spec.md`, on the stack in `docs/TECH_STACK.md`. The spec says what the app does; this plan says how to build it and in what order. Section numbers such as "spec 3.3" point into `docs/spec.md`. The chosen look is mockup 3, `docs/mockups/mockup-3.html`, as spec 4.7 describes.
+This plan builds the MVP described in `docs/changes/mvp/intent.md` and `docs/spec.md`, on the stack in `docs/TECH_STACK.md`. The spec says what the app does; this plan says how to build it and in what order. Section numbers such as "spec 3.3" point into `docs/spec.md`. The chosen look is mockup 3, `docs/mockups/mockup-3.html`, as spec 4.7 describes.
 
 Work through the phases in order. Each phase ends with its tests passing, so the app works at the end of every phase, even though it isn't finished until the last one.
 
@@ -122,7 +122,7 @@ All are optional. Normal use sets none of them; the end-to-end tests set them al
 |---|---|
 | `docs/STATUS.md` (changed) | A "How to run" section for a non-technical reader (decision 8): installing Node.js and uv on Mac, Windows and Linux, step by step; then `npm run dev`; stopping with Ctrl+C; resetting with `npm run seed`. And the status of the build |
 | `AGENTS.md` (changed) | The commands: `npm run dev`, `npm test`, `npm run seed` |
-| `docs/plan.md` | This file, ticked off as phases finish |
+| `docs/changes/mvp/plan.md` | This file, ticked off as phases finish |
 
 ## Order of work
 
