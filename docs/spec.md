@@ -192,8 +192,8 @@ Opening a record that no longer exists shows "This deal doesn't exist any more."
 
 - One column per stage, in pipeline order. Each open column shows all of its deals. Won and Lost show only the deals whose close date is in the last 30 days, today included. Older ones are still in the Deals table.
 - Each column's heading shows the stage, its number of cards, their total value and their expected revenue.
-- Above the board: the open pipeline's total value, expected revenue and number of deals. Won and Lost cards don't count towards these.
-- **Cards** show the deal's name, its organization, its value, its close date and its main contact's initials. A late deal's card shows a "Late" pill and its close date in deep Raspberry. Clicking a card opens the deal's page.
+- Above the board: the open pipeline's total value, expected revenue, number of deals and number of late deals, and a bar that splits the open pipeline's value by stage, with each stage's name and share. Won and Lost cards don't count towards these.
+- **Cards** show the deal's name, its organization, its value, its probability, its close date and its main contact's initials. A late deal's card shows a "Late" pill and its close date in deep Raspberry. Clicking a card opens the deal's page.
 - **Dragging.** A card can be dropped anywhere in any column, including higher or lower in its own column. A line shows where it will land. Dropping it there:
   - changes the stage, with everything in 3.3, if the column is different;
   - keeps its place in the column after a refresh;
@@ -212,14 +212,14 @@ The dashboard is the landing page. The intent leaves the figures and charts to t
 | Figure | Definition | Second line |
 |---|---|---|
 | Revenue won this month | Total value of deals Won with a close date this month | Last month's figure |
-| Open pipeline | Total value of open deals | How many open deals |
+| Open pipeline | Total value of open deals | How many open deals, and how many of them are late |
 | Expected revenue | Total expected revenue of open deals | Share of the open pipeline, as a percentage |
 | Win rate | Deals Won divided by deals Won or Lost, among those with a close date in the last 90 days | "8 won of 11 closed" |
 
 **Charts**
 
 - **Line chart, "Revenue won":** total value of deals Won, by month of close date, for the last 12 months including this one. Months with nothing show $0.
-- **Bar chart, "Deals won and lost":** the number of deals Won and the number Lost, by month of close date, side by side, for the same 12 months.
+- **Bar chart, "Deals won and lost":** the number of deals Won and the number Lost, by month of close date, stacked in one bar per month with Won at the bottom, for the same 12 months.
 - **Sales funnel:** how much value reached each stage, in five steps from New to Won. A deal counts at a step if it has reached that stage or a later one. A Won deal has reached every stage. An open or Lost deal has reached the furthest open stage it has ever been at, taken from its current stage and its stage-change entries. Each step shows its total value, its number of deals and the share of the previous step's value that reached it.
 
 **Lists**
@@ -364,7 +364,7 @@ The brand skill decides everything here, and takes priority over general design 
 
 - Instrument Sans for headings, labels and body text.
 - JetBrains Mono for money, percentages, counts, and dates in tables and on cards.
-- Instrument Serif, sparingly, as the accent: the date line under the dashboard's title and the wordmark's tagline.
+- Instrument Serif, sparingly, as the accent: the short line beside each page's title in the band, such as today's date on the dashboard.
 
 | Use | Size and weight |
 |---|---|
@@ -393,8 +393,9 @@ The brand skill decides everything here, and takes priority over general design 
 | `tertiary-text` | `#B04A2A` | Coral darkened for text |
 | `info-strong` | `#0C6F90` | Cerulean for white text and small text (decision 2) |
 | `alert-strong` | `#C8264F` | Raspberry for the Delete button and small alert text (decision 2) |
+| `alert-on-dark` | `#F98CA6` | Raspberry lightened for alert text on Midnight, such as the late count in the band |
 
-**Stage and status colors.** Stages use the colors in 3.2. Contact statuses match the stages they lead to: Lead Sea Mist, Qualified Cerulean, Customer Sea Green. A pill is a light tint of its color with a solid dot and Midnight text, so it stays readable at 12 px. Charts and the funnel use the solid colors.
+**Stage and status colors.** Stages use the colors in 3.2. Contact statuses match the stages they lead to: Lead Sea Mist, Qualified Cerulean, Customer Sea Green. A pill is a light tint of its color with a solid dot and Midnight text, so it stays readable at 12 px. Charts and the funnel use the solid colors. A stage color always sits beside the stage's name, because some of the brand colors are hard to tell apart (Marigold and Coral) or faint on white (Sea Green, Marigold and Coral).
 
 **Surfaces.** White panels on the `#F0F4F5` page, with rounded corners (16 px for panels, 12 px for cards, 10 px for buttons and fields) and no outline. A very soft shadow may separate a panel from the page. There's no colored border on one edge of a panel or card, and no single line across the top of the page. Gradients are used at most once, if at all; the line chart's area uses a flat tint. Table rows are divided by hairlines in a pale tint of Midnight.
 
@@ -410,45 +411,75 @@ The brand skill decides everything here, and takes priority over general design 
 
 ### 4.7 Screens
 
-**Layout.** Navigation to the five sections in the order Dashboard, Organizations, Contacts, Deals, Pipeline, with the Accountable wordmark. Each page starts with its title, a short line underneath (such as "48 contacts"), and its main button on the right. The content is at most 1440 pixels wide, with 24 to 32 pixels of space at the sides. The mockups will try different treatments of the navigation, such as a top bar or a narrow sidebar. Whichever is chosen must leave room for the pipeline's six columns at 1280 pixels (3.9).
+**Chosen mockup: mockup 3, "Midnight band", for both the dashboard and the pipeline.** It's in `docs/mockups/mockup-3.html`, with the screenshots `mockup-3-dashboard.png` and `mockup-3-pipeline.png`. The build follows it, except where this section says otherwise. Mockups 1 and 2 are kept for reference.
 
-**Dashboard.** Suggested arrangement, which the mockups can vary:
+What it brings:
+
+- The headline figures sit in the dark band, the first thing on the page, and the white panels lift over it. The page reads as a dashboard straight away.
+- One band carries the navigation and the page's own figures on every page, so the app has a strong, consistent frame, and the content below it stays light.
+- It's the densest of the three: the dashboard shows the follow-ups and recent activity beside the bar chart, without scrolling far.
+- On the pipeline, the band shows how the open pipeline splits across the stages before you look at a single card, and the compact cards keep all six columns readable at 1280 pixels.
+
+**Layout**
+
+- A Midnight band runs across the top of every page, at full width with no outline. It holds:
+  - the navigation: the Sea Green logo mark and the Accountable wordmark, then the five sections as tabs in the order Dashboard, Organizations, Contacts, Deals, Pipeline. The active tab is Sea Green text on a light Sea Green tint. The Dashboard tab shows the overdue count;
+  - on the right, today's date in JetBrains Mono and the "Add deal" button;
+  - the page's title in white, with an accent line in Instrument Serif beside it;
+  - the page's own figures, in Sea Mist.
+- The page's white panels start inside the band and overlap its bottom edge by about 70 pixels.
+- Text in the band is Sea Mist. Good news is Sea Green, and alerts are `alert-on-dark`.
+- The content is 24 pixels from the sides and at most 1440 pixels wide.
+- Tables, record pages and forms keep the same band, with the page's title and its main button in it.
+
+**Dashboard**
 
 ```
-Dashboard
-Friday, November 27, 2026                               (Instrument Serif)
-
-[ Revenue won this month ] [ Open pipeline ] [ Expected revenue ] [ Win rate ]
-
-[ Revenue won, last 12 months: line chart     ] [ Sales funnel          ]
-
-[ Deals won and lost: bar chart ] [ Follow-ups: Overdue / Today / Coming up ]
-
-[ Recent activity                                                         ]
+Midnight band
+  [A] Accountable   Dashboard (4)  Organizations  Contacts  Deals  Pipeline   Fri, Nov 27, 2026  [+ Add deal]
+  Dashboard   Friday, November 27, 2026   (Instrument Serif)
+  Revenue won this month    | Open pipeline     | Expected revenue   | Win rate, last 90 days
+  $134,000   (sparkline)    | $1,349,500        | $682,550           | 56%
+  ▲ 39% on October's ...    | 24 open, 4 late   | 51% of pipeline    | 5 won of 9 closed
+White panels, lifted over the band
+  [ Revenue won: line chart, 7 of 12 columns ]  [ Sales funnel, 5 of 12 columns ]
+  [ Deals won and lost ]  [ Follow-ups ]  [ Recent activity ]   (4 columns each)
 ```
 
-It should be the best-looking screen in the app: generous space, large clear figures, charts with tooltips on hover, and a funnel that reads at a glance.
+- **Headline figures:** four in the band, divided by faint lines. Revenue won this month has a small Sea Green sparkline of the last 12 months beside it.
+- **Revenue won:** a Midnight line with a marker for each month. This month's marker is Sea Green and labelled with its value, on a light Sea Green column. The total for the 12 months is at the top right.
+- **Sales funnel:** a tapered funnel in the stage colors, with each stage's name, value, number of deals and share of the value before it listed beside the shape.
+- **Deals won and lost:** stacked bars, Won in Sea Green under Lost in Midnight, with a 2-pixel gap between them.
+- **Follow-ups and Recent activity:** compact lists that scroll inside their panels. Follow-ups are grouped Overdue, Today and Coming up, each with a box to mark it done.
+- Every chart has tooltips on hover.
 
-**Pipeline.**
+**Pipeline**
 
 ```
-Pipeline                     Open pipeline $1,240,000 · Expected $412,500 · 24 deals
-
- New            Qualified      Proposal       Negotiation    Won            Lost
- 6 · $96,000    6 · $310,000   ...                           (last 30 days) (last 30 days)
- Expected ...   Expected ...
- [+ Add deal]   [+ Add deal]   ...
- ┌──────────┐
- │ Deal name│
- │ Org name │
- │ $48,000  │
- │ Dec 15 DW│
- └──────────┘
+Midnight band
+  (navigation)
+  Pipeline   Drag a card to change its stage   (Instrument Serif)
+  Open pipeline $1,349,500   Expected revenue $682,550   Open deals 24   Late 4
+  [ New 13% ][ Qualified 17% ][    Proposal 30%    ][    Negotiation 39%    ]
+White column panels, lifted over the band
+  [ New 6 ] [ Qualified 6 ] [ Proposal 6 ] [ Negotiation 6 ] [ Won 3 ] [ Lost 2 ]
+  each: total, expected revenue, compact cards, + Add deal
 ```
 
-A card being dragged lifts with a stronger shadow, and a line shows where it will land.
+- Each column is a white panel lifted over the band, headed by the stage's dot and name, the number of cards, the total value and the expected revenue. Won and Lost say "Closed in the last 30 days".
+- Cards are compact rows divided by hairlines:
+  - the deal's name, which can wrap to two lines, with the main contact's initials on the right;
+  - the organization, with the "Late" pill on the right when the deal is late;
+  - the value, the probability in a pill tinted with the stage's color, and the close date on the right.
+- The "Add deal" button is at the foot of each column.
+- A card being dragged lifts off the column with a stronger shadow, and a line shows where it will land. Mockup 3 doesn't show this; mockup 1 does.
 
-**Tables and record pages** as in 3.7 and 3.8, in white panels. Record pages put the record's details and linked records on the left and the timeline on the right.
+**Where the build differs from the mockup**
+
+- Money is shown in full in the column headings ("Expected $422,800" on its own line under the total), following 4.6. The mockup shortens it to "Exp. $423k".
+- The fonts are bundled with the app. The mockup loads them from Google Fonts.
+
+**Tables and record pages** as in 3.7 and 3.8, in white panels lifted over the band. Record pages put the record's details and linked records on the left and the timeline on the right.
 
 **Dialogs.** Add and edit forms open in a dialog over the page, with the fields in a single column, Save and Cancel at the bottom, and errors under each field. Escape or Cancel closes without saving. Delete dialogs are as in 3.6.
 
