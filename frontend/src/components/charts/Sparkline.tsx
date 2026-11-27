@@ -15,7 +15,11 @@ export function Sparkline({ values, width = 150, height = 40 }: { values: number
           strokeWidth={2}
           isAnimationActive={false}
           dot={(props: { cx?: number; cy?: number; index?: number }) =>
-            props.index === last ? <circle key="last" cx={props.cx} cy={props.cy} r={3.5} fill="#06D6A0" /> : <g key={`dot-${props.index}`} />
+            props.index === last ? (
+              <circle key="last" cx={props.cx} cy={props.cy} r={3.5} fill="#06D6A0" />
+            ) : (
+              <g key={`dot-${props.index}`} />
+            )
           }
         />
       </LineChart>

@@ -91,8 +91,20 @@ describe('follow-ups', () => {
 
 describe('words', () => {
   it('lists counts in plain English, leaving out zeros', () => {
-    expect(joinCounts([[4, 'contact'], [3, 'deal'], [27, 'activity']])).toBe('4 contacts, 3 deals and 27 activities')
-    expect(joinCounts([[1, 'contact'], [0, 'deal'], [1, 'activity']])).toBe('1 contact and 1 activity')
+    expect(
+      joinCounts([
+        [4, 'contact'],
+        [3, 'deal'],
+        [27, 'activity'],
+      ]),
+    ).toBe('4 contacts, 3 deals and 27 activities')
+    expect(
+      joinCounts([
+        [1, 'contact'],
+        [0, 'deal'],
+        [1, 'activity'],
+      ]),
+    ).toBe('1 contact and 1 activity')
     expect(joinCounts([[0, 'activity']])).toBe('')
   })
 

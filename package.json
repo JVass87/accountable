@@ -13,15 +13,29 @@
     "seed": "uv run accountable-seed",
     "pretest": "node scripts/preflight.mjs --no-ports",
     "test": "node scripts/test.mjs",
+    "precheck": "node scripts/preflight.mjs --no-ports",
+    "check": "node scripts/check.mjs",
+    "precheck:quick": "node scripts/preflight.mjs --no-ports",
+    "check:quick": "node scripts/check.mjs --quick",
+    "format": "prettier --write . && uv run ruff format",
     "typecheck": "npm run typecheck --workspace frontend",
-    "test:backend": "uv run pytest",
+    "test:backend": "uv run pytest --cov",
     "test:frontend": "npm run test --workspace frontend",
     "test:e2e": "playwright test"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.65.1",
     "concurrently": "^10.0.7",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.1.9",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.14.0",
     "open": "^11.0.4",
+    "prettier": "^3.10.1",
+    "typescript": "~6.0",
+    "typescript-eslint": "^8.74.0",
     "wait-on": "^9.5.1"
   }
 }

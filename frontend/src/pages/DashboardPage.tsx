@@ -50,7 +50,8 @@ function FollowUpRow({ activity, group, today, last }: FollowUpRowProps) {
     )
   }
   // Overdue ones say how late they are; the rest show their date, under the group's heading.
-  const when = group === 'overdue' ? followUpLabel(activity.follow_up_date!, today) : formatShortDay(activity.follow_up_date!)
+  const when =
+    group === 'overdue' ? followUpLabel(activity.follow_up_date!, today) : formatShortDay(activity.follow_up_date!)
 
   return (
     <li className={`flex items-start gap-2.5 py-[9px] ${last ? '' : 'border-b border-hair'}`}>
@@ -66,7 +67,9 @@ function FollowUpRow({ activity, group, today, last }: FollowUpRowProps) {
         <p className="m-0 truncate text-[13px] font-medium">{activity.description}</p>
         <OnWhat activity={activity} />
       </div>
-      <span className={`mono mt-0.5 shrink-0 text-[11px] whitespace-nowrap ${group === 'overdue' ? 'font-semibold text-alert-strong' : 'text-ink-muted'}`}>
+      <span
+        className={`mono mt-0.5 shrink-0 text-[11px] whitespace-nowrap ${group === 'overdue' ? 'font-semibold text-alert-strong' : 'text-ink-muted'}`}
+      >
         {when}
       </span>
     </li>
@@ -79,50 +82,53 @@ const GROUPS = [
   { key: 'upcoming', name: 'Coming up' },
 ] as const
 
-export function FollowUpsPanel({ dashboard, className = '' }: { dashboard: Dashboard | undefined; className?: string }) {
-  const groups = dashboard?.follow_ups
-  const shown = groups ? GROUPS.filter(({ key }) => groups[key].length > 0) : []
+function FollowUpsPanel({ dashboard, className = '' }: { dashboard: Dashboard; className?: string }) {
+  const groups = dashboard.follow_ups
+  const shown = GROUPS.filter(({ key }) => groups[key].length > 0)
   const [listRef, more] = useMoreBelow<HTMLDivElement>()
   return (
     <Panel
       title="Follow-ups"
       subtitle="Every follow-up that isn't done"
-      aside={dashboard && dashboard.overdue_count > 0 ? <CountPill tone="alert">{dashboard.overdue_count} overdue</CountPill> : undefined}
+      aside={
+        dashboard.overdue_count > 0 ? <CountPill tone="alert">{dashboard.overdue_count} overdue</CountPill> : undefined
+      }
       className={className}
     >
       <div ref={listRef} className="max-h-[338px] overflow-y-auto" style={more ? FADE_BELOW : undefined}>
-        {groups && shown.length === 0 && (
-          <p className="m-0 text-[13px] text-ink-muted">Nothing to follow up. Log an activity with a follow-up date to add one.</p>
+        {shown.length === 0 && (
+          <p className="m-0 text-[13px] text-ink-muted">
+            Nothing to follow up. Log an activity with a follow-up date to add one.
+          </p>
         )}
-        {groups &&
-          shown.map(({ key, name }, g) => (
-            <section key={key} aria-label={name} className={g > 0 ? 'mt-2.5' : ''}>
-              <h3 className="m-0 text-[11px] font-semibold text-ink-muted">{name}</h3>
-              <ul className="m-0 list-none p-0">
-                {groups[key].map((activity, i) => (
-                  <FollowUpRow
-                    key={activity.id}
-                    activity={activity}
-                    group={key}
-                    today={dashboard!.today}
-                    last={g === shown.length - 1 && i === groups[key].length - 1}
-                  />
-                ))}
-              </ul>
-            </section>
-          ))}
+        {shown.map(({ key, name }, g) => (
+          <section key={key} aria-label={name} className={g > 0 ? 'mt-2.5' : ''}>
+            <h3 className="m-0 text-[11px] font-semibold text-ink-muted">{name}</h3>
+            <ul className="m-0 list-none p-0">
+              {groups[key].map((activity, i) => (
+                <FollowUpRow
+                  key={activity.id}
+                  activity={activity}
+                  group={key}
+                  today={dashboard.today}
+                  last={g === shown.length - 1 && i === groups[key].length - 1}
+                />
+              ))}
+            </ul>
+          </section>
+        ))}
       </div>
     </Panel>
   )
 }
 
-export function RecentActivityPanel({ dashboard, className = '' }: { dashboard: Dashboard | undefined; className?: string }) {
-  const entries = dashboard?.recent_activity ?? []
+function RecentActivityPanel({ dashboard, className = '' }: { dashboard: Dashboard; className?: string }) {
+  const entries = dashboard.recent_activity
   const [listRef, more] = useMoreBelow<HTMLDivElement>()
   return (
     <Panel title="Recent activity" subtitle="The latest across every record" className={className}>
       <div ref={listRef} className="max-h-[338px] overflow-y-auto" style={more ? FADE_BELOW : undefined}>
-        {dashboard && entries.length === 0 && <p className="m-0 text-[13px] text-ink-muted">Nothing has happened yet.</p>}
+        {entries.length === 0 && <p className="m-0 text-[13px] text-ink-muted">Nothing has happened yet.</p>}
         <ul className="m-0 list-none p-0">
           {entries.map((activity) => (
             <li key={activity.id} className="flex items-start gap-2.5 border-b border-hair py-[9px] last:border-b-0">
@@ -131,7 +137,9 @@ export function RecentActivityPanel({ dashboard, className = '' }: { dashboard: 
                 <p className="m-0 truncate text-[13px]">{activity.description}</p>
                 <OnWhat activity={activity} />
               </div>
-              <span className="mono mt-0.5 shrink-0 text-[11px] whitespace-nowrap text-ink-muted">{relativeTime(activity.occurred_at)}</span>
+              <span className="mono mt-0.5 shrink-0 text-[11px] whitespace-nowrap text-ink-muted">
+                {relativeTime(activity.occurred_at)}
+              </span>
             </li>
           ))}
         </ul>
@@ -169,7 +177,10 @@ function Figure({ label, value, children, aside, first = false }: FigureProps) {
       <dt className="text-[12px] text-ink-on-dark-dim">{label}</dt>
       <dd className="m-0">
         <div className="flex items-end gap-[18px]">
-          <span className="mono mt-2 mb-1.5 block text-[30px] font-medium tracking-[-0.02em] text-ink-on-dark" data-testid="figure-value">
+          <span
+            className="mono mt-2 mb-1.5 block text-[30px] font-medium tracking-[-0.02em] text-ink-on-dark"
+            data-testid="figure-value"
+          >
             {value}
           </span>
           {aside && <span className="mb-2">{aside}</span>}
@@ -187,7 +198,12 @@ function HeadlineFigures({ dashboard }: { dashboard: Dashboard }) {
   const lastMonth = previous ? monthName(previous.month, 'long').split(' ')[0]! : 'last month'
   return (
     <dl className="m-0 grid grid-cols-[1.25fr_1fr_1fr_1fr] pt-[22px]">
-      <Figure label="Revenue won this month" value={usd(h.revenue_won_this_month)} aside={<Sparkline values={months.map((m) => m.value)} />} first>
+      <Figure
+        label="Revenue won this month"
+        value={usd(h.revenue_won_this_month)}
+        aside={<Sparkline values={months.map((m) => m.value)} />}
+        first
+      >
         <ComparedWithLastMonth headline={h} lastMonth={lastMonth} />
       </Figure>
       <Figure label="Open pipeline" value={usd(h.open_pipeline)}>
@@ -230,10 +246,16 @@ export function DashboardPage() {
   const wonCount = data?.deals_by_month.reduce((sum, m) => sum + m.won, 0) ?? 0
 
   return (
-    <Layout title="Dashboard" accent={format(new Date(), 'EEEE, MMMM d, yyyy')} figures={data && <HeadlineFigures dashboard={data} />}>
+    <Layout
+      title="Dashboard"
+      accent={format(new Date(), 'EEEE, MMMM d, yyyy')}
+      figures={data && <HeadlineFigures dashboard={data} />}
+    >
       {!data ? (
         <Panel>
-          <p className="m-0 text-ink-muted">{dashboard.isError ? 'The dashboard couldn’t be loaded.' : 'Loading the dashboard…'}</p>
+          <p className="m-0 text-ink-muted">
+            {dashboard.isError ? 'The dashboard couldn’t be loaded.' : 'Loading the dashboard…'}
+          </p>
         </Panel>
       ) : (
         <>

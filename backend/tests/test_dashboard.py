@@ -4,12 +4,12 @@ The same checks run on an ordinary day, the 1st and the last day of a month.
 """
 
 from datetime import date, timedelta
+from itertools import pairwise
 
 import pytest
-from sqlalchemy import select
-
 from accountable.services.dashboard import add_months, month_end
 from accountable.tables import activities
+from sqlalchemy import select
 
 from .conftest import Make, ok
 
@@ -119,7 +119,7 @@ def test_the_funnel(setup):
     ]
     assert [(s["stage"], s["value"], s["deals"]) for s in funnel] == expected
     assert funnel[0]["share"] is None
-    for previous, step in zip(funnel, funnel[1:]):
+    for previous, step in pairwise(funnel):
         assert step["share"] == pytest.approx(step["value"] / previous["value"])
 
 
@@ -142,7 +142,9 @@ def test_the_overdue_count(setup):
 def test_the_10_newest_entries_with_future_ones_left_out(setup, engine):
     today, client, make, _, _, contact = setup
     for hours in range(1, 9):
-        make.activity(contact, description=f"{hours} hours ago", occurred_at=f"{today.isoformat()}T{15 - hours:02d}:00:00Z")
+        make.activity(
+            contact, description=f"{hours} hours ago", occurred_at=f"{today.isoformat()}T{15 - hours:02d}:00:00Z"
+        )
     future = make.activity(contact, description="Next week", occurred_at=(today + timedelta(days=7)).isoformat())
 
     recent = ok(client.get("/api/dashboard"))["recent_activity"]

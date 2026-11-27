@@ -28,7 +28,10 @@ function StageSelector({ deal }: { deal: Deal }) {
     save.mutate(
       { id: deal.id, input: { stage } },
       {
-        onSuccess: (saved) => toast.success(saved.new_customer_name ? savedMessage(saved) : `Moved to ${STAGES.find((s) => s.key === stage)!.name}`),
+        onSuccess: (saved) =>
+          toast.success(
+            saved.new_customer_name ? savedMessage(saved) : `Moved to ${STAGES.find((s) => s.key === stage)!.name}`,
+          ),
         onError: (error) => toast.error(errorMessage(error)),
         onSettled: () => setPending(null),
       },
@@ -56,7 +59,11 @@ function StageSelector({ deal }: { deal: Deal }) {
               {current ? (
                 <Check size={13} aria-hidden="true" />
               ) : (
-                <span className="size-[7px] rounded-full" style={{ backgroundColor: passed ? s.color : '#C2D0D4' }} aria-hidden="true" />
+                <span
+                  className="size-[7px] rounded-full"
+                  style={{ backgroundColor: passed ? s.color : '#C2D0D4' }}
+                  aria-hidden="true"
+                />
               )}
               {s.name}
             </span>
@@ -87,13 +94,21 @@ export function DealPage() {
       accent={deal.organization_name}
       action={
         <div className="flex gap-2">
-          <Button variant="primary" icon={<MessageSquarePlus size={16} aria-hidden="true" />} onClick={() => setLogging(true)}>
+          <Button
+            variant="primary"
+            icon={<MessageSquarePlus size={16} aria-hidden="true" />}
+            onClick={() => setLogging(true)}
+          >
             Log activity
           </Button>
           <Button variant="onDark" icon={<Pencil size={15} aria-hidden="true" />} onClick={() => setEditing(true)}>
             Edit
           </Button>
-          <Button variant="onDark" icon={<Trash2 size={15} aria-hidden="true" />} onClick={() => setDeleting({ kind: 'deals', id, name: deal.name })}>
+          <Button
+            variant="onDark"
+            icon={<Trash2 size={15} aria-hidden="true" />}
+            onClick={() => setDeleting({ kind: 'deals', id, name: deal.name })}
+          >
             Delete
           </Button>
         </div>
@@ -146,7 +161,9 @@ export function DealPage() {
                   label: 'Close date',
                   value: (
                     <span className="inline-flex items-center gap-2">
-                      <span className={`mono ${deal.is_late ? 'font-semibold text-alert-strong' : ''}`}>{formatDay(deal.close_date)}</span>
+                      <span className={`mono ${deal.is_late ? 'font-semibold text-alert-strong' : ''}`}>
+                        {formatDay(deal.close_date)}
+                      </span>
                       {deal.is_late && <LatePill />}
                     </span>
                   ),

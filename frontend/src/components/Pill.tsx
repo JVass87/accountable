@@ -2,7 +2,17 @@ import type { StageKey, StatusKey } from '../api/types'
 import { stage, statusOf } from '../lib/stages'
 
 /** A light tint with a solid dot and Midnight text, readable at 12px (spec 4.6). */
-function TintPill({ tint, dot, children, className = '' }: { tint: string; dot?: string; children: React.ReactNode; className?: string }) {
+function TintPill({
+  tint,
+  dot,
+  children,
+  className = '',
+}: {
+  tint: string
+  dot?: string
+  children: React.ReactNode
+  className?: string
+}) {
   return (
     <span
       className={`inline-flex h-[22px] items-center gap-1.5 rounded-full px-2 text-[12px] font-medium whitespace-nowrap text-ink ${className}`}
@@ -44,7 +54,10 @@ export function LatePill() {
 /** A probability in a pill tinted with the stage's color, as on pipeline cards. */
 export function ProbabilityPill({ stage: key, probability }: { stage: StageKey; probability: number }) {
   return (
-    <span className="mono rounded-full px-1.5 py-px text-[10px] font-semibold text-ink" style={{ backgroundColor: stage(key).tint }}>
+    <span
+      className="mono rounded-full px-1.5 py-px text-[10px] font-semibold text-ink"
+      style={{ backgroundColor: stage(key).tint }}
+    >
       {probability}%
     </span>
   )

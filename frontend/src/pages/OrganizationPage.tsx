@@ -77,12 +77,20 @@ export function OrganizationPage() {
                 {
                   label: 'Website',
                   value: organization.website && (
-                    <a href={organization.website} target="_blank" rel="noreferrer" className="text-primary-text hover:underline">
+                    <a
+                      href={organization.website}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-primary-text hover:underline"
+                    >
                       {siteName(organization.website)}
                     </a>
                   ),
                 },
-                { label: 'Notes', value: organization.notes && <span className="whitespace-pre-line">{organization.notes}</span> },
+                {
+                  label: 'Notes',
+                  value: organization.notes && <span className="whitespace-pre-line">{organization.notes}</span>,
+                },
               ]}
             />
           </Panel>

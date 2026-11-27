@@ -45,8 +45,22 @@ const columns: Column<Organization>[] = [
       )
     },
   },
-  { id: 'contacts', accessorKey: 'contact_count', header: 'Contacts', sortFn: 'basic', meta: { align: 'right' }, cell: ({ getValue }) => <span className="mono">{getValue() as number}</span> },
-  { id: 'open_deals', accessorKey: 'open_deal_count', header: 'Open deals', sortFn: 'basic', meta: { align: 'right' }, cell: ({ getValue }) => <span className="mono">{getValue() as number}</span> },
+  {
+    id: 'contacts',
+    accessorKey: 'contact_count',
+    header: 'Contacts',
+    sortFn: 'basic',
+    meta: { align: 'right' },
+    cell: ({ getValue }) => <span className="mono">{getValue() as number}</span>,
+  },
+  {
+    id: 'open_deals',
+    accessorKey: 'open_deal_count',
+    header: 'Open deals',
+    sortFn: 'basic',
+    meta: { align: 'right' },
+    cell: ({ getValue }) => <span className="mono">{getValue() as number}</span>,
+  },
   {
     id: 'open_pipeline',
     accessorKey: 'open_pipeline',
@@ -89,7 +103,11 @@ export function OrganizationsPage() {
           noMatchMessage={(q) => `No organizations match "${q}".`}
         />
       </Panel>
-      <OrganizationForm open={form.open} organization={form.organization} onOpenChange={(open) => setForm((f) => ({ ...f, open }))} />
+      <OrganizationForm
+        open={form.open}
+        organization={form.organization}
+        onOpenChange={(open) => setForm((f) => ({ ...f, open }))}
+      />
       <DeleteDialog target={deleting} onClose={() => setDeleting(null)} />
     </Layout>
   )

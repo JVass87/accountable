@@ -3,8 +3,9 @@
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import ColumnElement, Connection, delete, func, insert, select, update
+from sqlalchemy import ColumnElement, Connection, delete, func, select, update
 
+from ..db import insert_row
 from ..errors import AppError, invalid, not_found
 from ..schemas import DealCreate, DealUpdate
 from ..stages import CLOSED_STAGES, OPEN_STAGES, USUAL_PROBABILITY, apply_stage_change, ordered_ids, renumber
@@ -23,16 +24,13 @@ REQUIRED_ON_UPDATE = {
 
 def deal_query() -> Any:
     """Deals with their organization's and main contact's names."""
-    return (
-        select(
-            deals,
-            organizations.c.name.label("organization_name"),
-            contacts.c.name.label("contact_name"),
-        )
-        .select_from(
-            deals.join(organizations, organizations.c.id == deals.c.organization_id).join(
-                contacts, contacts.c.id == deals.c.contact_id
-            )
+    return select(
+        deals,
+        organizations.c.name.label("organization_name"),
+        contacts.c.name.label("contact_name"),
+    ).select_from(
+        deals.join(organizations, organizations.c.id == deals.c.organization_id).join(
+            contacts, contacts.c.id == deals.c.contact_id
         )
     )
 
@@ -99,20 +97,20 @@ def create_deal(conn: Connection, body: DealCreate, today: date, now: datetime) 
         raise invalid("close_date", "A won or lost deal can't close in the future.")
 
     new_customer = _make_customer(conn, body.contact_id, now) if body.stage == "won" else None
-    deal_id = conn.execute(
-        insert(deals).values(
-            name=body.name,
-            organization_id=body.organization_id,
-            contact_id=body.contact_id,
-            stage=body.stage,
-            value_usd=body.value_usd,
-            probability=probability,
-            close_date=close_date,
-            board_position=-1,
-            created_at=now,
-            updated_at=now,
-        )
-    ).inserted_primary_key[0]
+    deal_id = insert_row(
+        conn,
+        deals,
+        name=body.name,
+        organization_id=body.organization_id,
+        contact_id=body.contact_id,
+        stage=body.stage,
+        value_usd=body.value_usd,
+        probability=probability,
+        close_date=close_date,
+        board_position=-1,
+        created_at=now,
+        updated_at=now,
+    )
     # A new deal goes to the top of its column.
     renumber(conn, body.stage, [deal_id, *[i for i in ordered_ids(conn, body.stage) if i != deal_id]])
     return {**get_deal(conn, deal_id, today), "new_customer_name": new_customer}

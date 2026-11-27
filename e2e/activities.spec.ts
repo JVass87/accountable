@@ -35,9 +35,13 @@ test('a call with a follow-up logged on a contact is first in the timeline and c
 
   await page.getByRole('checkbox', { name: 'Mark done: Walked through the webhook design with Raj.' }).check()
   await expectToast(page, 'Follow-up marked done')
-  await expect(page.getByRole('region', { name: 'Follow-ups' }).getByText('Walked through the webhook design with Raj.')).toHaveCount(0)
+  await expect(
+    page.getByRole('region', { name: 'Follow-ups' }).getByText('Walked through the webhook design with Raj.'),
+  ).toHaveCount(0)
   await page.reload()
-  await expect(page.getByRole('region', { name: 'Follow-ups' }).getByText('Walked through the webhook design with Raj.')).toHaveCount(0)
+  await expect(
+    page.getByRole('region', { name: 'Follow-ups' }).getByText('Walked through the webhook design with Raj.'),
+  ).toHaveCount(0)
 
   // Done shows on the timeline, and can be undone there.
   await page.goto(`/contacts/${raj.id}`)

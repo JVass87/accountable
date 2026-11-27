@@ -11,7 +11,13 @@ export class ApiError extends Error {
   /** True when the server couldn't be reached at all. */
   readonly unreachable: boolean
 
-  constructor(status: number, detail: string, fields: Record<string, string> = {}, deals: Ref[] = [], unreachable = false) {
+  constructor(
+    status: number,
+    detail: string,
+    fields: Record<string, string> = {},
+    deals: Ref[] = [],
+    unreachable = false,
+  ) {
     super(detail)
     this.name = 'ApiError'
     this.status = status

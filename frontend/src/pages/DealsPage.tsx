@@ -24,7 +24,9 @@ const SEARCH = ['name', 'organization', 'contact']
 export function CloseDate({ deal }: { deal: Deal }) {
   return (
     <span className="inline-flex items-center gap-2 whitespace-nowrap">
-      <span className={`mono text-[13px] ${deal.is_late ? 'font-semibold text-alert-strong' : ''}`}>{formatDay(deal.close_date)}</span>
+      <span className={`mono text-[13px] ${deal.is_late ? 'font-semibold text-alert-strong' : ''}`}>
+        {formatDay(deal.close_date)}
+      </span>
       {deal.is_late && <LatePill />}
     </span>
   )
@@ -61,8 +63,22 @@ export const dealColumns: Column<Deal>[] = [
     sortFn: (a, b, id) => stageOrder(a.getValue(id) as StageKey) - stageOrder(b.getValue(id) as StageKey),
     cell: ({ getValue }) => <StagePill stage={getValue() as StageKey} />,
   },
-  { id: 'value', accessorKey: 'value_usd', header: 'Value', sortFn: 'basic', meta: { align: 'right' }, cell: ({ getValue }) => <span className="mono">{usd(getValue() as number)}</span> },
-  { id: 'probability', accessorKey: 'probability', header: 'Probability', sortFn: 'basic', meta: { align: 'right' }, cell: ({ getValue }) => <span className="mono">{getValue() as number}%</span> },
+  {
+    id: 'value',
+    accessorKey: 'value_usd',
+    header: 'Value',
+    sortFn: 'basic',
+    meta: { align: 'right' },
+    cell: ({ getValue }) => <span className="mono">{usd(getValue() as number)}</span>,
+  },
+  {
+    id: 'probability',
+    accessorKey: 'probability',
+    header: 'Probability',
+    sortFn: 'basic',
+    meta: { align: 'right' },
+    cell: ({ getValue }) => <span className="mono">{getValue() as number}%</span>,
+  },
   {
     id: 'expected',
     accessorKey: 'expected_revenue',
@@ -71,7 +87,13 @@ export const dealColumns: Column<Deal>[] = [
     meta: { align: 'right' },
     cell: ({ getValue }) => <span className="mono">{usd(getValue() as number)}</span>,
   },
-  { id: 'close_date', accessorKey: 'close_date', header: 'Close date', sortFn: 'text', cell: ({ row }) => <CloseDate deal={row.original} /> },
+  {
+    id: 'close_date',
+    accessorKey: 'close_date',
+    header: 'Close date',
+    sortFn: 'text',
+    cell: ({ row }) => <CloseDate deal={row.original} />,
+  },
 ]
 
 export function DealsPage() {

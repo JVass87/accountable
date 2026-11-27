@@ -56,7 +56,13 @@ export function atStage(deal: Deal, stage: StageKey, today: string): Deal {
  * The board after moving a deal to `stage`, just above `beforeDealId`, or at the
  * bottom of the column when it's null. The board itself isn't changed.
  */
-export function moveCard(board: Pipeline, dealId: number, stage: StageKey, beforeDealId: number | null, today: string): Pipeline {
+export function moveCard(
+  board: Pipeline,
+  dealId: number,
+  stage: StageKey,
+  beforeDealId: number | null,
+  today: string,
+): Pipeline {
   const deal = board.columns.flatMap((c) => c.deals).find((d) => d.id === dealId)
   if (!deal) return board
   const moved = atStage(deal, stage, today)

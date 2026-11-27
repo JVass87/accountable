@@ -35,7 +35,10 @@ export function ConnectionBanner() {
 
   if (!unreachable) return null
   return (
-    <div role="alert" className="flex items-center gap-2 bg-alert-strong px-6 py-2.5 text-[14px] font-medium text-white">
+    <div
+      role="alert"
+      className="flex items-center gap-2 bg-alert-strong px-6 py-2.5 text-[14px] font-medium text-white"
+    >
       <CircleAlert size={16} aria-hidden="true" />
       {UNREACHABLE}
     </div>

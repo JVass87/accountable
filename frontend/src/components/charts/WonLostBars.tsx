@@ -8,14 +8,30 @@ type ShapeProps = { x?: number; y?: number; width?: number; height?: number; pay
 
 /** Deals won and lost each month: stacked, Won in Sea Green under Lost in Midnight, 2px apart (spec 4.7). */
 export function WonLostBars({ months }: { months: { month: string; won: number; lost: number }[] }) {
-  const data: Point[] = months.map((m) => ({ label: monthName(m.month, 'initial'), full: monthName(m.month, 'long'), won: m.won, lost: m.lost }))
+  const data: Point[] = months.map((m) => ({
+    label: monthName(m.month, 'initial'),
+    full: monthName(m.month, 'long'),
+    won: m.won,
+    lost: m.lost,
+  }))
 
   return (
-    <div role="img" aria-label={`Deals won and lost by month. ${data.map((d) => `${d.full}: ${d.won} won, ${d.lost} lost`).join('; ')}.`}>
+    <div
+      role="img"
+      aria-label={`Deals won and lost by month. ${data.map((d) => `${d.full}: ${d.won} won, ${d.lost} lost`).join('; ')}.`}
+    >
       <ResponsiveContainer width="100%" height={330} initialDimension={{ width: 360, height: 330 }}>
         <BarChart data={data} margin={{ top: 8, right: 0, bottom: 0, left: 0 }}>
           <CartesianGrid vertical={false} stroke={GRID} />
-          <XAxis dataKey="label" axisLine={false} tickLine={false} tick={AXIS_TICK} tickMargin={8} height={26} interval={0} />
+          <XAxis
+            dataKey="label"
+            axisLine={false}
+            tickLine={false}
+            tick={AXIS_TICK}
+            tickMargin={8}
+            height={26}
+            interval={0}
+          />
           <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={AXIS_TICK} width={20} />
           <Tooltip
             cursor={{ fill: '#F5F8F9' }}

@@ -10,13 +10,12 @@ from itertools import count
 from typing import Any
 
 import pytest
-from fastapi import FastAPI
-from fastapi.testclient import TestClient
-from sqlalchemy import Engine
-
 from accountable.api import get_now, get_today
 from accountable.db import create_schema, make_engine
 from accountable.main import create_app
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from sqlalchemy import Engine
 
 TODAY = date(2026, 11, 27)
 NOW = datetime(2026, 11, 27, 15, 0, tzinfo=UTC)

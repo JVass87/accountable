@@ -1,10 +1,9 @@
 """The stage-change rules of spec 3.3, however the stage changes."""
 
 import pytest
-from sqlalchemy import select
-
 from accountable import stages
 from accountable.tables import activities
+from sqlalchemy import select
 
 from .conftest import days, ok
 

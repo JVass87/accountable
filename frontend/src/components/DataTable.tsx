@@ -33,14 +33,17 @@ export const features = tableFeatures({
 })
 
 export type Features = typeof features
-export type Column<T extends RowData> = ColumnDef<Features, T, any>
+export type Column<T extends RowData> = ColumnDef<Features, T, unknown>
 
 export const PAGE_SIZE = 50
 
 /** `name` or `-name` (descending), comma-separated, as kept in the address. */
 export function parseSort(text: string | null, fallback: SortingState): SortingState {
   if (!text) return fallback
-  return text.split(',').filter(Boolean).map((part) => ({ id: part.replace(/^-/, ''), desc: part.startsWith('-') }))
+  return text
+    .split(',')
+    .filter(Boolean)
+    .map((part) => ({ id: part.replace(/^-/, ''), desc: part.startsWith('-') }))
 }
 
 export function sortToText(sorting: SortingState): string {
@@ -139,7 +142,11 @@ export function DataTable<T extends RowData & { id: number }>({
       <div className="mb-4 flex items-center gap-3">
         <label className="relative block w-[320px]">
           <span className="sr-only">{searchLabel}</span>
-          <Search size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-muted" aria-hidden="true" />
+          <Search
+            size={16}
+            className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-muted"
+            aria-hidden="true"
+          />
           <input
             type="search"
             value={query}
@@ -240,7 +247,12 @@ export function DataTable<T extends RowData & { id: number }>({
           <span className="mono">
             {pageIndex * PAGE_SIZE + 1}–{Math.min((pageIndex + 1) * PAGE_SIZE, filteredCount)} of {filteredCount}
           </span>
-          <Button size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()} icon={<ChevronLeft size={15} aria-hidden="true" />}>
+          <Button
+            size="sm"
+            onClick={() => table.previousPage()}
+            disabled={!table.getCanPreviousPage()}
+            icon={<ChevronLeft size={15} aria-hidden="true" />}
+          >
             Previous
           </Button>
           <Button size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>

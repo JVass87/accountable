@@ -36,8 +36,15 @@ function Nav() {
 
   return (
     <div className="flex h-16 items-center gap-7">
-      <NavLink to="/" className="flex items-center gap-2.5 text-[17px] font-semibold text-ink-on-dark" aria-label="Accountable, go to the dashboard">
-        <span className="grid size-8 place-items-center rounded-control bg-primary text-[17px] font-bold text-ink" aria-hidden="true">
+      <NavLink
+        to="/"
+        className="flex items-center gap-2.5 text-[17px] font-semibold text-ink-on-dark"
+        aria-label="Accountable, go to the dashboard"
+      >
+        <span
+          className="grid size-8 place-items-center rounded-control bg-primary text-[17px] font-bold text-ink"
+          aria-hidden="true"
+        >
           A
         </span>
         Accountable
@@ -57,13 +64,15 @@ function Nav() {
             <Icon size={16} aria-hidden="true" />
             {name}
             {to === '/' && overdue > 0 && (
-              <span
-                className="mono h-[18px] min-w-[18px] rounded-full bg-alert-strong px-[5px] text-center text-[11px] leading-[18px] font-semibold text-white"
-                data-testid="overdue-badge"
-              >
-                {overdue}
-                <span className="sr-only"> overdue {overdue === 1 ? 'follow-up' : 'follow-ups'}</span>
-              </span>
+              <>
+                {/* The spaces keep the words apart when read aloud: "Dashboard 3 overdue follow-ups". */}{' '}
+                <span
+                  className="mono h-[18px] min-w-[18px] rounded-full bg-alert-strong px-[5px] text-center text-[11px] leading-[18px] font-semibold text-white"
+                  data-testid="overdue-badge"
+                >
+                  {overdue} <span className="sr-only">overdue {overdue === 1 ? 'follow-up' : 'follow-ups'}</span>
+                </span>
+              </>
             )}
           </NavLink>
         ))}

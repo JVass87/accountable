@@ -18,7 +18,15 @@ import {
   today,
 } from './helpers'
 
-type Deal = { id: number; name: string; stage: string; probability: number; close_date: string; organization_id: number; contact_id: number }
+type Deal = {
+  id: number
+  name: string
+  stage: string
+  probability: number
+  close_date: string
+  organization_id: number
+  contact_id: number
+}
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/pipeline')
@@ -26,7 +34,9 @@ test.beforeEach(async ({ page }) => {
   await expect(card(page, 'Patient portal licences', 'Harbor Point Health')).toBeVisible()
 })
 
-test('dragging New to Qualified changes the figures before the backend answers, and the deal is Qualified at 20%', async ({ page }) => {
+test('dragging New to Qualified changes the figures before the backend answers, and the deal is Qualified at 20%', async ({
+  page,
+}) => {
   const newTotal = await money(column(page, 'new').getByTestId('column-total'))
   const qualifiedTotal = await money(column(page, 'qualified').getByTestId('column-total'))
   const expected = await bandFigure(page, 'Expected revenue')
@@ -43,7 +53,9 @@ test('dragging New to Qualified changes the figures before the backend answers, 
   const portal = card(page, 'Patient portal licences', 'Harbor Point Health')
   await dragCard(page, portal, card(page, 'Platform subscription, 3 years', 'Meridian Logistics'), 'top')
 
-  await expect(column(page, 'qualified').getByRole('button', { name: 'Patient portal licences, Harbor Point Health' })).toBeVisible()
+  await expect(
+    column(page, 'qualified').getByRole('button', { name: 'Patient portal licences, Harbor Point Health' }),
+  ).toBeVisible()
   await expect.poll(() => money(column(page, 'new').getByTestId('column-total'))).toBe(newTotal - 42_000)
   expect(await money(column(page, 'qualified').getByTestId('column-total'))).toBe(qualifiedTotal + 42_000)
   expect(await bandFigure(page, 'Expected revenue')).toBe(expected - 42_000 * 0.05 + 42_000 * 0.2)
@@ -56,7 +68,9 @@ test('dragging New to Qualified changes the figures before the backend answers, 
 
   // The backend's figures after a refresh agree with the instant ones.
   await page.reload()
-  await expect(column(page, 'qualified').getByRole('button', { name: 'Patient portal licences, Harbor Point Health' })).toBeVisible()
+  await expect(
+    column(page, 'qualified').getByRole('button', { name: 'Patient portal licences, Harbor Point Health' }),
+  ).toBeVisible()
   expect(await bandFigure(page, 'Expected revenue')).toBe(expected - 42_000 * 0.05 + 42_000 * 0.2)
   expect(await money(column(page, 'new').getByTestId('column-total'))).toBe(newTotal - 42_000)
 
@@ -69,7 +83,12 @@ test('dragging New to Qualified changes the figures before the backend answers, 
 test('a card dragged higher in its own column stays there after a refresh', async ({ page }) => {
   const before = await columnCards(page, 'new')
   expect(before[2]).toBe('Campus licence, 2 years, Larkspur Learning')
-  await dragCard(page, card(page, 'Campus licence, 2 years', 'Larkspur Learning'), card(page, 'Patient portal licences', 'Harbor Point Health'), 'top')
+  await dragCard(
+    page,
+    card(page, 'Campus licence, 2 years', 'Larkspur Learning'),
+    card(page, 'Patient portal licences', 'Harbor Point Health'),
+    'top',
+  )
   const expected = [before[2], before[0], before[1], ...before.slice(3)]
   await expect.poll(() => columnCards(page, 'new')).toEqual(expected)
 
@@ -84,17 +103,26 @@ test('a card dropped below the last card goes to the bottom of the column', asyn
   const lastCard = column(page, 'proposal').getByRole('button', { name: last, exact: true })
   await lastCard.scrollIntoViewIfNeeded()
   await dragCard(page, card(page, 'Fleet analytics add-on', 'Cobalt Freight'), lastCard, 'bottom')
-  await expect.poll(async () => (await columnCards(page, 'proposal')).at(-1)).toBe('Fleet analytics add-on, Cobalt Freight')
+  await expect
+    .poll(async () => (await columnCards(page, 'proposal')).at(-1))
+    .toBe('Fleet analytics add-on, Cobalt Freight')
   await page.waitForLoadState('networkidle')
   await page.reload()
-  await expect.poll(async () => (await columnCards(page, 'proposal')).at(-1)).toBe('Fleet analytics add-on, Cobalt Freight')
+  await expect
+    .poll(async () => (await columnCards(page, 'proposal')).at(-1))
+    .toBe('Fleet analytics add-on, Cobalt Freight')
 })
 
-test('dragging to Won names the new customer, closes the deal today and makes the contact a customer', async ({ page, request }) => {
+test('dragging to Won names the new customer, closes the deal today and makes the contact a customer', async ({
+  page,
+  request,
+}) => {
   const route = card(page, 'Route planning licences', 'Meridian Logistics')
   await dragCard(page, route, card(page, 'Mobile banking licences', 'Tidewater Credit Union'), 'top')
   await expectToast(page, 'Marked as won. Dana Whitfield is now a customer.')
-  await expect(column(page, 'won').getByRole('button', { name: 'Route planning licences, Meridian Logistics' })).toBeVisible()
+  await expect(
+    column(page, 'won').getByRole('button', { name: 'Route planning licences, Meridian Logistics' }),
+  ).toBeVisible()
 
   const deal = await findByName(request, 'deals', 'Route planning licences')
   await expect.poll(async () => (await apiGet<Deal>(request, `/deals/${deal.id}`)).close_date).toBe(today())
@@ -108,13 +136,24 @@ test('dragging to Won names the new customer, closes the deal today and makes th
 test('when the move is refused, the card goes back and a message says why', async ({ page, expectedConsoleErrors }) => {
   expectedConsoleErrors.push(/Failed to load resource: the server responded with a status of 409/)
   await page.route('**/api/deals/*/move', (route) =>
-    route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ detail: 'That move was refused.', fields: {} }) }),
+    route.fulfill({
+      status: 409,
+      contentType: 'application/json',
+      body: JSON.stringify({ detail: 'That move was refused.', fields: {} }),
+    }),
   )
   const before = await columnCards(page, 'new')
-  await dragCard(page, card(page, 'Data migration', 'Fernhill Manufacturing'), column(page, 'negotiation').getByTestId('deal-card').first(), 'top')
+  await dragCard(
+    page,
+    card(page, 'Data migration', 'Fernhill Manufacturing'),
+    column(page, 'negotiation').getByTestId('deal-card').first(),
+    'top',
+  )
   await expectToast(page, 'The card went back where it was. That move was refused.')
   await expect.poll(() => columnCards(page, 'new')).toEqual(before)
-  await expect(column(page, 'negotiation').getByRole('button', { name: 'Data migration, Fernhill Manufacturing' })).toHaveCount(0)
+  await expect(
+    column(page, 'negotiation').getByRole('button', { name: 'Data migration, Fernhill Manufacturing' }),
+  ).toHaveCount(0)
 })
 
 test('a card moves with the keyboard', async ({ page, request }) => {
@@ -125,7 +164,9 @@ test('a card moves with the keyboard', async ({ page, request }) => {
   await page.keyboard.press('ArrowRight')
   await page.waitForTimeout(250)
   await page.keyboard.press('Space')
-  await expect(column(page, 'qualified').getByRole('button', { name: 'Fleet analytics add-on, Cobalt Freight' })).toBeVisible()
+  await expect(
+    column(page, 'qualified').getByRole('button', { name: 'Fleet analytics add-on, Cobalt Freight' }),
+  ).toBeVisible()
 
   const deal = await findByName(request, 'deals', 'Fleet analytics add-on')
   await expect.poll(async () => (await apiGet<Deal>(request, `/deals/${deal.id}`)).stage).toBe('qualified')
@@ -138,7 +179,9 @@ test('a card moves with the keyboard', async ({ page, request }) => {
   await page.keyboard.press('ArrowRight')
   await page.waitForTimeout(250)
   await page.keyboard.press('Escape')
-  await expect(column(page, 'qualified').getByRole('button', { name: 'Fleet analytics add-on, Cobalt Freight' })).toBeVisible()
+  await expect(
+    column(page, 'qualified').getByRole('button', { name: 'Fleet analytics add-on, Cobalt Freight' }),
+  ).toBeVisible()
 })
 
 test('Enter or a click on a card opens the deal', async ({ page }) => {
@@ -155,7 +198,12 @@ test('"Add deal" in Proposal starts at Proposal, at the top of the column', asyn
   const form = dialog(page, 'Add deal')
   await expect(form.getByLabel('Stage')).toHaveValue('proposal')
   await expect(form.getByLabel('Probability (%)')).toHaveValue('50')
-  await fillForm(form, { Name: 'Kitchen analytics', Organization: 'Kestrel Foods', 'Main contact': 'Rachel Moore', 'Value (USD)': '27000' })
+  await fillForm(form, {
+    Name: 'Kitchen analytics',
+    Organization: 'Kestrel Foods',
+    'Main contact': 'Rachel Moore',
+    'Value (USD)': '27000',
+  })
   await form.getByRole('button', { name: 'Save' }).click()
   await expectToast(page, 'Deal saved')
   await expect.poll(async () => (await columnCards(page, 'proposal'))[0]).toBe('Kitchen analytics, Kestrel Foods')

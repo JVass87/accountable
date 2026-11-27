@@ -70,7 +70,14 @@ export const useDeleteCheck = <K extends RecordKind>(kind: K, id: number, enable
 
 // ---------- After a write ----------
 
-const REFRESHED: QueryKey[] = [keys.organizations, keys.contacts, keys.deals, keys.pipeline, keys.dashboard, ['timeline']]
+const REFRESHED: QueryKey[] = [
+  keys.organizations,
+  keys.contacts,
+  keys.deals,
+  keys.pipeline,
+  keys.dashboard,
+  ['timeline'],
+]
 
 /**
  * After any change, everything it can affect is fetched again (spec 4.4): tables,
@@ -188,7 +195,10 @@ export function useMoveDeal() {
     void queryClient.cancelQueries({ queryKey: keys.pipeline })
     const previous = queryClient.getQueryData<Pipeline>(keys.pipeline)
     if (previous) {
-      queryClient.setQueryData(keys.pipeline, moveCard(previous, next.dealId, next.stage, next.beforeDealId, next.today))
+      queryClient.setQueryData(
+        keys.pipeline,
+        moveCard(previous, next.dealId, next.stage, next.beforeDealId, next.today),
+      )
     }
     mutation.mutate({ ...next, previous }, callbacks)
   }

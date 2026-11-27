@@ -41,13 +41,21 @@ export function ContactPage() {
       accent={[contact.job_title, contact.organization_name].filter(Boolean).join(', ')}
       action={
         <div className="flex gap-2">
-          <Button variant="primary" icon={<MessageSquarePlus size={16} aria-hidden="true" />} onClick={() => setLogging(true)}>
+          <Button
+            variant="primary"
+            icon={<MessageSquarePlus size={16} aria-hidden="true" />}
+            onClick={() => setLogging(true)}
+          >
             Log activity
           </Button>
           <Button variant="onDark" icon={<Pencil size={15} aria-hidden="true" />} onClick={() => setEditing(true)}>
             Edit
           </Button>
-          <Button variant="onDark" icon={<Trash2 size={15} aria-hidden="true" />} onClick={() => setDeleting({ kind: 'contacts', id, name: contact.name })}>
+          <Button
+            variant="onDark"
+            icon={<Trash2 size={15} aria-hidden="true" />}
+            onClick={() => setDeleting({ kind: 'contacts', id, name: contact.name })}
+          >
             Delete
           </Button>
         </div>
@@ -75,7 +83,10 @@ export function ContactPage() {
                 {
                   label: 'Organization',
                   value: (
-                    <Link to={`/organizations/${contact.organization_id}`} className="text-primary-text hover:underline">
+                    <Link
+                      to={`/organizations/${contact.organization_id}`}
+                      className="text-primary-text hover:underline"
+                    >
                       {contact.organization_name}
                     </Link>
                   ),
@@ -123,13 +134,21 @@ export function ContactPage() {
             </CompactList>
           </Panel>
         </div>
-        <Panel title="Timeline" subtitle="Including the deals where they're the main contact" className="col-span-7 self-start">
+        <Panel
+          title="Timeline"
+          subtitle="Including the deals where they're the main contact"
+          className="col-span-7 self-start"
+        >
           <Timeline entries={timeline.data} loading={timeline.isPending} showOn />
         </Panel>
       </div>
 
       <ContactForm open={editing} onOpenChange={setEditing} contact={contact} />
-      <DealForm open={addingDeal} onOpenChange={setAddingDeal} defaults={{ organizationId: contact.organization_id, contactId: id }} />
+      <DealForm
+        open={addingDeal}
+        onOpenChange={setAddingDeal}
+        defaults={{ organizationId: contact.organization_id, contactId: id }}
+      />
       <ActivityForm open={logging} onOpenChange={setLogging} on={{ contactId: id, name: contact.name }} />
       <DeleteDialog target={deleting} onClose={() => setDeleting(null)} onDeleted={() => navigate('/contacts')} />
     </Layout>

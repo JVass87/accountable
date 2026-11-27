@@ -3,8 +3,9 @@
 from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import ColumnElement, Connection, delete, func, insert, select, update
+from sqlalchemy import ColumnElement, Connection, delete, func, select, update
 
+from ..db import insert_row
 from ..errors import AppError, invalid
 from ..schemas import ActivityCreate, ActivityUpdate
 from ..tables import activities, contacts, deals, organizations
@@ -43,7 +44,9 @@ def newest_first() -> tuple[Any, Any]:
     return activities.c.occurred_at.desc(), activities.c.id.desc()
 
 
-def list_activities(conn: Connection, *where: ColumnElement[bool], order: Any = None, limit: int | None = None) -> list[dict[str, Any]]:
+def list_activities(
+    conn: Connection, *where: ColumnElement[bool], order: Any = None, limit: int | None = None
+) -> list[dict[str, Any]]:
     query = activity_query().where(*where).order_by(*(order or newest_first()))
     if limit is not None:
         query = query.limit(limit)
@@ -58,18 +61,16 @@ def get_activity(conn: Connection, activity_id: int) -> dict[str, Any]:
 
 
 def create_activity(conn: Connection, body: ActivityCreate, now: datetime) -> dict[str, Any]:
-    if (body.contact_id is None) == (body.deal_id is None):
-        raise AppError(422, "Log the activity on one contact or one deal.")
-    if body.contact_id is not None:
+    if body.contact_id is not None and body.deal_id is None:
         require_contact(conn, body.contact_id)
+    elif body.deal_id is not None and body.contact_id is None:
+        require_deal(conn, body.deal_id)
     else:
-        require_deal(conn, body.deal_id)  # type: ignore[arg-type]
+        raise AppError(422, "Log the activity on one contact or one deal.")
     values = body.model_dump()
     if values["follow_up_date"] is None:
         values["follow_up_done"] = False
-    activity_id = conn.execute(
-        insert(activities).values(**values, created_at=now, updated_at=now)
-    ).inserted_primary_key[0]
+    activity_id = insert_row(conn, activities, **values, created_at=now, updated_at=now)
     return get_activity(conn, activity_id)
 
 

@@ -4,11 +4,12 @@ import argparse
 import sys
 import unicodedata
 from datetime import UTC, date, datetime, time, timedelta
+from itertools import pairwise
 
 from sqlalchemy import Connection, Engine, delete, insert
 
 from . import clock
-from .db import create_schema, has_schema, make_engine
+from .db import create_schema, has_schema, insert_row, make_engine
 from .sample_data import (
     CONTACT_NOTES,
     DEAL_NOTES,
@@ -46,7 +47,7 @@ class Clock:
         naive = datetime.combine(self.today - timedelta(days=days_ago), time(hour, minute))
         return min(naive.astimezone().astimezone(UTC), self.latest)
 
-    def at(self, spec: tuple) -> datetime:  # type: ignore[type-arg]
+    def at(self, spec: tuple[str | int, ...]) -> datetime:
         if spec[0] == "min":
             return self.now - timedelta(minutes=int(spec[1]))
         days_ago, hour, minute = spec
@@ -72,16 +73,16 @@ def _path(spec: DealSpec) -> tuple[str, ...]:
 def _load_organizations(conn: Connection, clock_: Clock, loaded: Loaded) -> None:
     for i, org in enumerate(ORGANIZATIONS):
         created = clock_.local(300 - i * 9, 10)
-        loaded.organizations[org.key] = conn.execute(
-            insert(organizations).values(
-                name=org.name,
-                website=f"https://{org.domain}",
-                industry=org.industry,
-                notes=org.notes,
-                created_at=created,
-                updated_at=created,
-            )
-        ).inserted_primary_key[0]
+        loaded.organizations[org.key] = insert_row(
+            conn,
+            organizations,
+            name=org.name,
+            website=f"https://{org.domain}",
+            industry=org.industry,
+            notes=org.notes,
+            created_at=created,
+            updated_at=created,
+        )
 
 
 def _load_contacts(conn: Connection, clock_: Clock, loaded: Loaded) -> None:
@@ -89,18 +90,18 @@ def _load_contacts(conn: Connection, clock_: Clock, loaded: Loaded) -> None:
     for i, person in enumerate(PEOPLE):
         created = clock_.local(290 - i * 5, 11)
         phone = f"({AREA_CODES[i % len(AREA_CODES)]}) 555-01{i:02d}" if person.has_phone else None
-        loaded.contacts[person.key] = conn.execute(
-            insert(contacts).values(
-                organization_id=loaded.organizations[person.org],
-                name=person.name,
-                email=_email(person.name, domains[person.org]),
-                phone=phone,
-                job_title=person.job_title,
-                status=person.status,
-                created_at=created,
-                updated_at=created,
-            )
-        ).inserted_primary_key[0]
+        loaded.contacts[person.key] = insert_row(
+            conn,
+            contacts,
+            organization_id=loaded.organizations[person.org],
+            name=person.name,
+            email=_email(person.name, domains[person.org]),
+            phone=phone,
+            job_title=person.job_title,
+            status=person.status,
+            created_at=created,
+            updated_at=created,
+        )
 
 
 def _stage_change_times(spec: DealSpec, index: int, close_date: date, clock_: Clock, moves: int) -> list[datetime]:
@@ -138,24 +139,24 @@ def _load_deals(conn: Connection, clock_: Clock, loaded: Loaded) -> None:
         if spec.probability is not None and spec.stage in OPEN_STAGES:
             probability = spec.probability
 
-        deal_id = conn.execute(
-            insert(deals).values(
-                name=spec.name,
-                organization_id=loaded.organizations[person_org[spec.contact]],
-                contact_id=loaded.contacts[spec.contact],
-                stage=spec.stage,
-                value_usd=spec.value,
-                probability=probability,
-                close_date=close_date,
-                board_position=0,
-                created_at=created,
-                updated_at=updated,
-            )
-        ).inserted_primary_key[0]
+        deal_id = insert_row(
+            conn,
+            deals,
+            name=spec.name,
+            organization_id=loaded.organizations[person_org[spec.contact]],
+            contact_id=loaded.contacts[spec.contact],
+            stage=spec.stage,
+            value_usd=spec.value,
+            probability=probability,
+            close_date=close_date,
+            board_position=0,
+            created_at=created,
+            updated_at=updated,
+        )
         loaded.deals[spec.key] = deal_id
         positions.setdefault(spec.stage, []).append((close_date, deal_id))
 
-        for (from_stage, to_stage), when in zip(zip(path, path[1:]), moves, strict=True):
+        for (from_stage, to_stage), when in zip(pairwise(path), moves, strict=True):
             conn.execute(
                 insert(activities).values(
                     kind="stage_change",

@@ -7,7 +7,11 @@ export function StageBar({ figures }: { figures: BoardFigures }) {
   const parts = figures.byStage.filter((s) => s.total > 0)
   if (parts.length === 0) return <div className="pt-[18px]" />
   return (
-    <div className="pt-[18px]" role="img" aria-label={`Open pipeline by stage: ${parts.map((p) => `${stageOf(p.stage).name} ${percent(p.share)}`).join(', ')}`}>
+    <div
+      className="pt-[18px]"
+      role="img"
+      aria-label={`Open pipeline by stage: ${parts.map((p) => `${stageOf(p.stage).name} ${percent(p.share)}`).join(', ')}`}
+    >
       <div className="flex h-3 gap-0.5">
         {parts.map((p, i) => (
           <span

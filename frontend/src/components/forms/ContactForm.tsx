@@ -1,16 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { type ReactNode, useEffect, useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { ApiError } from '../../api/client'
 import { useDeals, useOrganizations, useSaveContact } from '../../api/queries'
-import type { Contact, Ref } from '../../api/types'
+import type { Contact, Deal, Organization, Ref } from '../../api/types'
 import { type ContactValues, contactSchema, orNull } from '../../lib/schemas'
 import { STATUSES } from '../../lib/stages'
-import { Button } from '../Button'
 import { Dialog } from '../Dialog'
-import { applyServerErrors, Field, FormError, Input, Select } from './Field'
+import { applyServerErrors, Field, FormError, FormFooter, Input, Select } from './Field'
 
 const FIELDS = ['name', 'organization_id', 'email', 'phone', 'job_title', 'status'] as const
 
@@ -41,7 +40,8 @@ function moveBlocked(name: string, deals: Ref[]): ReactNode {
   return (
     <>
       <p className="m-0">
-        {name} is the main contact on {count}, so can't move to another organization yet. Give each deal another main contact first:
+        {name} is the main contact on {count}, so can't move to another organization yet. Give each deal another main
+        contact first:
       </p>
       <ul className="m-0 mt-1.5 list-disc pl-5">
         {deals.map((d) => (
@@ -61,24 +61,55 @@ export function ContactForm({ open, onOpenChange, contact, organizationId, onSav
   const organizations = useOrganizations()
   const deals = useDeals()
   const save = useSaveContact()
+
+  const saved = (result: Contact) => {
+    toast.success('Contact saved')
+    onOpenChange(false)
+    onSaved?.(result)
+  }
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={contact ? 'Edit contact' : 'Add contact'}
+      footer={<FormFooter formId="contact-form" saving={save.isPending} onCancel={() => onOpenChange(false)} />}
+    >
+      <ContactFields
+        contact={contact}
+        organizationId={organizationId}
+        organizations={organizations.data ?? []}
+        deals={deals.data ?? []}
+        save={save}
+        onSaved={saved}
+      />
+    </Dialog>
+  )
+}
+
+type ContactFieldsProps = {
+  contact?: Contact
+  organizationId?: number
+  organizations: Organization[]
+  /** Every deal, to spot a main contact moving organization before asking the backend. */
+  deals: Deal[]
+  save: ReturnType<typeof useSaveContact>
+  onSaved: (contact: Contact) => void
+}
+
+/** The form itself. It mounts each time the dialog opens, so it starts from the current values. */
+function ContactFields({ contact, organizationId, organizations, deals, save, onSaved }: ContactFieldsProps) {
   const [formError, setFormError] = useState<ReactNode>(null)
-
-  const form = useForm<ContactValues>({ resolver: zodResolver(contactSchema), defaultValues: valuesFor(contact, organizationId) })
-  const { register, handleSubmit, reset, setError, formState } = form
-
-  useEffect(() => {
-    if (open) {
-      reset(valuesFor(contact, organizationId))
-      setFormError(null)
-    }
-    // Only when it opens: a parent may pass new prop objects on every render.
-  }, [open])
+  const { register, handleSubmit, setError, formState } = useForm<ContactValues>({
+    resolver: zodResolver(contactSchema),
+    defaultValues: valuesFor(contact, organizationId),
+  })
 
   const submit = handleSubmit((values) => {
     setFormError(null)
     const movesOrganization = contact && Number(values.organization_id) !== contact.organization_id
     if (movesOrganization) {
-      const theirDeals = (deals.data ?? []).filter((d) => d.contact_id === contact.id).map((d) => ({ id: d.id, name: d.name }))
+      const theirDeals = deals.filter((d) => d.contact_id === contact.id).map((d) => ({ id: d.id, name: d.name }))
       if (theirDeals.length > 0) {
         setFormError(moveBlocked(contact.name, theirDeals))
         return
@@ -95,11 +126,7 @@ export function ContactForm({ open, onOpenChange, contact, organizationId, onSav
     save.mutate(
       { id: contact?.id, input },
       {
-        onSuccess: (saved) => {
-          toast.success('Contact saved')
-          onOpenChange(false)
-          onSaved?.(saved)
-        },
+        onSuccess: onSaved,
         onError: (error) => {
           if (error instanceof ApiError && error.deals.length > 0 && contact) {
             setFormError(moveBlocked(contact.name, error.deals))
@@ -112,59 +139,45 @@ export function ContactForm({ open, onOpenChange, contact, organizationId, onSav
   })
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={onOpenChange}
-      title={contact ? 'Edit contact' : 'Add contact'}
-      footer={
-        <>
-          <Button onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button variant="primary" type="submit" form="contact-form" disabled={save.isPending}>
-            {save.isPending ? 'Saving…' : 'Save'}
-          </Button>
-        </>
-      }
-    >
-      <form id="contact-form" onSubmit={submit} noValidate>
-        <FormError>{formError}</FormError>
-        <Field label="Name" error={formState.errors.name?.message}>
-          {(props) => <Input {...props} {...register('name')} placeholder="Dana Whitfield" />}
+    <form id="contact-form" onSubmit={submit} noValidate>
+      <FormError>{formError}</FormError>
+      <Field label="Name" error={formState.errors.name?.message}>
+        {(props) => <Input {...props} {...register('name')} placeholder="Dana Whitfield" />}
+      </Field>
+      <Field label="Organization" error={formState.errors.organization_id?.message}>
+        {(props) => (
+          <Select {...props} {...register('organization_id')}>
+            <option value="">Choose an organization</option>
+            {organizations.map((o) => (
+              <option key={o.id} value={String(o.id)}>
+                {o.name}
+              </option>
+            ))}
+          </Select>
+        )}
+      </Field>
+      <Field label="Job title" error={formState.errors.job_title?.message}>
+        {(props) => <Input {...props} {...register('job_title')} />}
+      </Field>
+      <div className="grid grid-cols-2 gap-4">
+        <Field label="Email" error={formState.errors.email?.message}>
+          {(props) => <Input type="email" {...props} {...register('email')} />}
         </Field>
-        <Field label="Organization" error={formState.errors.organization_id?.message}>
-          {(props) => (
-            <Select {...props} {...register('organization_id')}>
-              <option value="">Choose an organization</option>
-              {(organizations.data ?? []).map((o) => (
-                <option key={o.id} value={String(o.id)}>
-                  {o.name}
-                </option>
-              ))}
-            </Select>
-          )}
+        <Field label="Phone" error={formState.errors.phone?.message}>
+          {(props) => <Input type="tel" {...props} {...register('phone')} />}
         </Field>
-        <Field label="Job title" error={formState.errors.job_title?.message}>
-          {(props) => <Input {...props} {...register('job_title')} />}
-        </Field>
-        <div className="grid grid-cols-2 gap-4">
-          <Field label="Email" error={formState.errors.email?.message}>
-            {(props) => <Input type="email" {...props} {...register('email')} />}
-          </Field>
-          <Field label="Phone" error={formState.errors.phone?.message}>
-            {(props) => <Input type="tel" {...props} {...register('phone')} />}
-          </Field>
-        </div>
-        <Field label="Status" error={formState.errors.status?.message}>
-          {(props) => (
-            <Select {...props} {...register('status')}>
-              {STATUSES.map((s) => (
-                <option key={s.key} value={s.key}>
-                  {s.name}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
-      </form>
-    </Dialog>
+      </div>
+      <Field label="Status" error={formState.errors.status?.message}>
+        {(props) => (
+          <Select {...props} {...register('status')}>
+            {STATUSES.map((s) => (
+              <option key={s.key} value={s.key}>
+                {s.name}
+              </option>
+            ))}
+          </Select>
+        )}
+      </Field>
+    </form>
   )
 }

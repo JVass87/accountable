@@ -1,0 +1,9 @@
+# Prettier formats the frontend and the JavaScript and TypeScript around it, and nothing else.
+# The docs, the course material and the lock files keep their own formatting.
+/*
+!/frontend/
+!/e2e/
+!/scripts/
+!/eslint.config.js
+!/playwright.config.ts
+/frontend/coverage/

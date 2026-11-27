@@ -10,9 +10,6 @@ from sqlalchemy import Connection
 from . import clock
 from .schemas import (
     ActivityCreate,
-    Dashboard,
-    DealMove,
-    Pipeline,
     ActivityOut,
     ActivityUpdate,
     ContactCreate,
@@ -20,8 +17,10 @@ from .schemas import (
     ContactDetail,
     ContactOut,
     ContactUpdate,
+    Dashboard,
     DealCreate,
     DealDeleteCheck,
+    DealMove,
     DealOut,
     DealSaved,
     DealUpdate,
@@ -30,14 +29,15 @@ from .schemas import (
     OrganizationDetail,
     OrganizationOut,
     OrganizationUpdate,
+    Pipeline,
 )
 from .services import activities as activity_service
-from .services import dashboard as dashboard_service
-from .services import pipeline as pipeline_service
-from .services import timelines as timeline_service
 from .services import contacts as contact_service
+from .services import dashboard as dashboard_service
 from .services import deals as deal_service
 from .services import organizations as organization_service
+from .services import pipeline as pipeline_service
+from .services import timelines as timeline_service
 
 
 def get_conn(request: Request) -> Iterator[Connection]:

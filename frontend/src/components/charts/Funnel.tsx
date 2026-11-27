@@ -50,7 +50,10 @@ export function Funnel({ steps }: { steps: FunnelStep[] }) {
 
   return (
     <div className="grid grid-cols-[220px_1fr] items-center gap-[18px]">
-      <div role="img" aria-label={`Sales funnel. ${steps.map((s) => `${stage(s.stage).name}: ${usd(s.value)}`).join('; ')}.`}>
+      <div
+        role="img"
+        aria-label={`Sales funnel. ${steps.map((s) => `${stage(s.stage).name}: ${usd(s.value)}`).join('; ')}.`}
+      >
         <FunnelChart width={WIDTH} height={ROW * data.length} margin={{ top: 0, right: 0, bottom: 0, left: 0 }}>
           <Tooltip
             content={({ active, payload }) => {
@@ -63,7 +66,12 @@ export function Funnel({ steps }: { steps: FunnelStep[] }) {
               )
             }}
           />
-          <RechartsFunnel dataKey="value" data={data} isAnimationActive={false} shape={(props: StepProps) => <Step {...props} />} />
+          <RechartsFunnel
+            dataKey="value"
+            data={data}
+            isAnimationActive={false}
+            shape={(props: StepProps) => <Step {...props} />}
+          />
         </FunnelChart>
       </div>
       <ol className="m-0 list-none p-0" aria-label="Value that reached each stage">

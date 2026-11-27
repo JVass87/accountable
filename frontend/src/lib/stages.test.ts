@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { CLOSED_STAGES, OPEN_STAGES, STAGE_KEYS, STATUSES, isOpen, stageOrder, statusOrder, usualProbability } from './stages'
+import {
+  CLOSED_STAGES,
+  OPEN_STAGES,
+  STAGE_KEYS,
+  STATUSES,
+  isOpen,
+  stageOrder,
+  statusOrder,
+  usualProbability,
+} from './stages'
 
 describe('stages', () => {
   it('have the usual probabilities of spec 3.2', () => {

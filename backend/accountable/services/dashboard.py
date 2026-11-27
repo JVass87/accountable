@@ -1,10 +1,11 @@
 """Every figure on the dashboard (spec 3.10), each in its own function."""
 
 from calendar import monthrange
+from collections.abc import Sequence
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import Connection, and_, func, select
+from sqlalchemy import Connection, Row, and_, func, select
 
 from ..stages import OPEN_STAGES
 from ..tables import activities, deals
@@ -104,11 +105,13 @@ def headline(conn: Connection, today: date) -> dict[str, Any]:
 # ---------- Charts ----------
 
 
-def _closed_in_last_12_months(conn: Connection, today: date) -> list[Any]:
+def _closed_in_last_12_months(conn: Connection, today: date) -> Sequence[Row[Any, Any, Any]]:
     start = last_12_months(today)[0]
     return conn.execute(
         select(deals.c.stage, deals.c.value_usd, deals.c.close_date).where(
-            deals.c.stage.in_(("won", "lost")), deals.c.close_date >= start, deals.c.close_date <= month_end(month_start(today))
+            deals.c.stage.in_(("won", "lost")),
+            deals.c.close_date >= start,
+            deals.c.close_date <= month_end(month_start(today)),
         )
     ).all()
 
@@ -198,15 +201,18 @@ def follow_ups(conn: Connection, today: date) -> dict[str, list[dict[str, Any]]]
 
 
 def overdue_count(conn: Connection, today: date) -> int:
-    return conn.scalar(
-        select(func.count()).where(
-            and_(
-                activities.c.follow_up_date.is_not(None),
-                activities.c.follow_up_date < today,
-                activities.c.follow_up_done.is_(False),
+    return (
+        conn.scalar(
+            select(func.count()).where(
+                and_(
+                    activities.c.follow_up_date.is_not(None),
+                    activities.c.follow_up_date < today,
+                    activities.c.follow_up_done.is_(False),
+                )
             )
         )
-    ) or 0
+        or 0
+    )
 
 
 def recent_activity(conn: Connection, now: datetime) -> list[dict[str, Any]]:

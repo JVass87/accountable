@@ -2,17 +2,17 @@
 
 from collections import Counter
 from datetime import UTC, date, datetime, timedelta
+from itertools import pairwise
 
 import pytest
-from fastapi.testclient import TestClient
-from sqlalchemy import func, select
-
 from accountable import seed
 from accountable.db import create_schema, make_engine
 from accountable.main import create_app
 from accountable.seed import load_sample_data
 from accountable.stages import OPEN_STAGES
 from accountable.tables import activities, contacts, deals, organizations
+from fastapi.testclient import TestClient
+from sqlalchemy import func, select
 
 from .conftest import make_client, ok
 
@@ -32,7 +32,10 @@ def loaded(request, engine):
             "organizations": [dict(r._mapping) for r in conn.execute(select(organizations))],
             "contacts": [dict(r._mapping) for r in conn.execute(select(contacts))],
             "deals": [dict(r._mapping) for r in conn.execute(select(deals))],
-            "activities": [dict(r._mapping) for r in conn.execute(select(activities).order_by(activities.c.occurred_at, activities.c.id))],
+            "activities": [
+                dict(r._mapping)
+                for r in conn.execute(select(activities).order_by(activities.c.occurred_at, activities.c.id))
+            ],
         }
     return data
 
@@ -138,7 +141,7 @@ def test_every_deals_history_matches_its_stage(loaded):
             assert history == []
             continue
         assert history[0]["from_stage"] == "new"
-        for before, after in zip(history, history[1:]):
+        for before, after in pairwise(history):
             assert after["from_stage"] == before["to_stage"]
             assert after["occurred_at"] > before["occurred_at"]
         assert history[-1]["to_stage"] == deal["stage"]

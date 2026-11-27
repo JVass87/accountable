@@ -21,11 +21,15 @@ test('the band’s figures equal those worked out from the deals', async ({ page
   const deals = await apiGet<Deal[]>(request, '/deals')
   const now = today()
   const monthStart = `${now.slice(0, 8)}01`
-  const wonThisMonth = deals.filter((d) => d.stage === 'won' && d.close_date >= monthStart && d.close_date <= now).reduce((s, d) => s + d.value_usd, 0)
+  const wonThisMonth = deals
+    .filter((d) => d.stage === 'won' && d.close_date >= monthStart && d.close_date <= now)
+    .reduce((s, d) => s + d.value_usd, 0)
   const open = deals.filter((d) => OPEN.includes(d.stage))
   const openPipeline = open.reduce((s, d) => s + d.value_usd, 0)
   const expected = open.reduce((s, d) => s + d.expected_revenue, 0)
-  const closed = deals.filter((d) => (d.stage === 'won' || d.stage === 'lost') && d.close_date >= daysAgo(90) && d.close_date <= now)
+  const closed = deals.filter(
+    (d) => (d.stage === 'won' || d.stage === 'lost') && d.close_date >= daysAgo(90) && d.close_date <= now,
+  )
   const won = closed.filter((d) => d.stage === 'won').length
 
   await page.goto('/')
@@ -69,7 +73,10 @@ test('a new follow-up shows in the list', async ({ page, request }) => {
 
 test('the overdue badge matches the Overdue group', async ({ page }) => {
   await page.goto('/')
-  const overdue = page.getByRole('region', { name: 'Follow-ups' }).getByRole('region', { name: 'Overdue' }).getByRole('listitem')
+  const overdue = page
+    .getByRole('region', { name: 'Follow-ups' })
+    .getByRole('region', { name: 'Overdue' })
+    .getByRole('listitem')
   const count = await overdue.count()
   expect(count).toBe(4)
   const badge = page.getByTestId('overdue-badge')

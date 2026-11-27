@@ -1,8 +1,7 @@
 """Activities and follow-ups (spec 3.1, 3.4, 3.5 and decision 5)."""
 
-from sqlalchemy import select
-
 from accountable.tables import activities
+from sqlalchemy import select
 
 from .conftest import days, ok
 

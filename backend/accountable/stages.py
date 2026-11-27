@@ -137,9 +137,7 @@ def apply_stage_change(
             select(contacts.c.id, contacts.c.name, contacts.c.status).where(contacts.c.id == deal["contact_id"])
         ).one()
         if contact.status != "customer":
-            conn.execute(
-                update(contacts).where(contacts.c.id == contact.id).values(status="customer", updated_at=now)
-            )
+            conn.execute(update(contacts).where(contacts.c.id == contact.id).values(status="customer", updated_at=now))
             new_customer = contact.name
 
     # 4. A stage-change entry on the deal's timeline, dated now.

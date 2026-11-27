@@ -1,5 +1,16 @@
 import { expect, test } from './fixtures'
-import { apiGet, columnTexts, dialog, expectToast, fillForm, mainButton, openSection, row, search, tableRows } from './helpers'
+import {
+  apiGet,
+  columnTexts,
+  dialog,
+  expectToast,
+  fillForm,
+  mainButton,
+  openSection,
+  row,
+  search,
+  tableRows,
+} from './helpers'
 
 type Contact = { id: number; name: string; status: 'lead' | 'qualified' | 'customer' }
 

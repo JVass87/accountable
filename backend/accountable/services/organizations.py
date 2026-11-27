@@ -3,8 +3,9 @@
 from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import Connection, delete, func, insert, or_, select, update
+from sqlalchemy import Connection, delete, func, or_, select, update
 
+from ..db import insert_row
 from ..errors import invalid, not_found
 from ..schemas import OrganizationCreate, OrganizationUpdate
 from ..stages import OPEN_STAGES
@@ -15,9 +16,7 @@ from . import deals as deal_service
 
 def _organization_query() -> Any:
     """Organizations with their numbers of contacts and open deals, and their open pipeline."""
-    contact_count = (
-        select(func.count()).where(contacts.c.organization_id == organizations.c.id).scalar_subquery()
-    )
+    contact_count = select(func.count()).where(contacts.c.organization_id == organizations.c.id).scalar_subquery()
     open_deals = (deals.c.organization_id == organizations.c.id, deals.c.stage.in_(OPEN_STAGES))
     open_deal_count = select(func.count()).where(*open_deals).scalar_subquery()
     open_pipeline = select(func.coalesce(func.sum(deals.c.value_usd), 0)).where(*open_deals).scalar_subquery()
@@ -62,9 +61,7 @@ def _check_unique_name(conn: Connection, name: str, except_id: int | None = None
 
 def create_organization(conn: Connection, body: OrganizationCreate, today: date, now: datetime) -> dict[str, Any]:
     _check_unique_name(conn, body.name)
-    organization_id = conn.execute(
-        insert(organizations).values(**body.model_dump(), created_at=now, updated_at=now)
-    ).inserted_primary_key[0]
+    organization_id = insert_row(conn, organizations, **body.model_dump(), created_at=now, updated_at=now)
     return get_organization(conn, organization_id, today)
 
 

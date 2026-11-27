@@ -18,7 +18,10 @@ accountable-seed = "accountable.seed:main"
 [dependency-groups]
 dev = [
     "pytest",
+    "pytest-cov",
     "httpx",
+    "ruff",
+    "ty",
 ]
 
 [build-system]
@@ -31,3 +34,26 @@ module-name = "accountable"
 
 [tool.pytest.ini_options]
 testpaths = ["backend/tests"]
+
+# `npm run test:backend` runs pytest with --cov, which fails under 80%.
+[tool.coverage.run]
+source = ["accountable"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+skip_covered = true
+
+[tool.ruff]
+line-length = 120
+extend-exclude = ["course", "community_contributions"]  # the course's own scripts keep their own style
+
+[tool.ruff.lint]
+extend-select = ["C901"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
+
+[tool.ty.src]
+include = ["backend"]

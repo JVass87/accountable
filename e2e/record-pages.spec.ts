@@ -32,7 +32,9 @@ test('adding from an organization’s page fills in the organization', async ({ 
   await expect(dialog(page, 'Add deal').getByLabel('Organization')).toHaveValue(String(meridian.id))
 })
 
-test('a contact’s page shows their organization, deals and a timeline that includes their deals’ entries', async ({ page }) => {
+test('a contact’s page shows their organization, deals and a timeline that includes their deals’ entries', async ({
+  page,
+}) => {
   await page.goto('/')
   await openSection(page, 'Contacts')
   await search(page, 'Dana')
@@ -40,7 +42,10 @@ test('a contact’s page shows their organization, deals and a timeline that inc
   await expect(page.getByRole('heading', { level: 1, name: 'Dana Whitfield' })).toBeVisible()
 
   const details = page.getByRole('region', { name: 'Details' })
-  await expect(details.getByRole('link', { name: 'Meridian Logistics' })).toHaveAttribute('href', /\/organizations\/\d+/)
+  await expect(details.getByRole('link', { name: 'Meridian Logistics' })).toHaveAttribute(
+    'href',
+    /\/organizations\/\d+/,
+  )
   await expect(details).toContainText('Qualified')
   const deals = page.getByRole('region', { name: 'Deals' })
   await expect(deals.getByRole('link')).toHaveCount(2)

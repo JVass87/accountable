@@ -28,7 +28,10 @@ export function mainButton(page: Page, name: string): Locator {
 
 /** The table's rows, without its heading row. */
 export function tableRows(page: Page): Locator {
-  return page.getByRole('table').getByRole('row').filter({ has: page.getByRole('cell') })
+  return page
+    .getByRole('table')
+    .getByRole('row')
+    .filter({ has: page.getByRole('cell') })
 }
 
 /** The text of one column, by its position, in every row. */
@@ -59,7 +62,11 @@ export async function apiGet<T>(request: APIRequestContext, path: string): Promi
   return (await response.json()) as T
 }
 
-export async function findByName(request: APIRequestContext, kind: 'organizations' | 'contacts' | 'deals', name: string): Promise<Record> {
+export async function findByName(
+  request: APIRequestContext,
+  kind: 'organizations' | 'contacts' | 'deals',
+  name: string,
+): Promise<Record> {
   const records = await apiGet<Record[]>(request, `/${kind}`)
   const found = records.find((r) => r.name === name)
   expect(found, `${kind} called ${name}`).toBeTruthy()
@@ -115,7 +122,12 @@ export async function money(locator: Locator): Promise<number> {
  * Drags a card with the mouse in small steps (dnd-kit ignores a single jump), and drops
  * it on the upper or lower part of `target`.
  */
-export async function dragCard(page: Page, from: Locator, target: Locator, where: 'top' | 'middle' | 'bottom' = 'middle') {
+export async function dragCard(
+  page: Page,
+  from: Locator,
+  target: Locator,
+  where: 'top' | 'middle' | 'bottom' = 'middle',
+) {
   await from.scrollIntoViewIfNeeded()
   const start = (await from.boundingBox())!
   const x = start.x + start.width / 2

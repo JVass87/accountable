@@ -75,7 +75,12 @@ type TimelineProps = {
 }
 
 /** A timeline, newest first, under day headings (spec 3.4). */
-export function Timeline({ entries, showOn = false, loading = false, emptyMessage = 'Nothing has happened here yet.' }: TimelineProps) {
+export function Timeline({
+  entries,
+  showOn = false,
+  loading = false,
+  emptyMessage = 'Nothing has happened here yet.',
+}: TimelineProps) {
   const today = todayDay()
   const save = useSaveActivity()
   const [editing, setEditing] = useState<Activity | undefined>()
@@ -85,7 +90,8 @@ export function Timeline({ entries, showOn = false, loading = false, emptyMessag
     save.mutate(
       { id: activity.id, input: { follow_up_done: !activity.follow_up_done } },
       {
-        onSuccess: (saved) => toast.success(saved.follow_up_done ? 'Follow-up marked done' : 'Follow-up marked not done'),
+        onSuccess: (saved) =>
+          toast.success(saved.follow_up_done ? 'Follow-up marked done' : 'Follow-up marked not done'),
         onError: (error) => toast.error(errorMessage(error)),
       },
     )
@@ -98,14 +104,22 @@ export function Timeline({ entries, showOn = false, loading = false, emptyMessag
     <div>
       {groupByDay(entries).map(([day, group]) => (
         <section key={day} aria-label={dayHeading(day, today)} className="mb-2">
-          <h3 className="m-0 mt-3 mb-1 text-[12px] font-semibold text-ink-muted first:mt-0">{dayHeading(day, today)}</h3>
+          <h3 className="m-0 mt-3 mb-1 text-[12px] font-semibold text-ink-muted first:mt-0">
+            {dayHeading(day, today)}
+          </h3>
           <ol className="m-0 list-none p-0">
             {group.map((entry) => {
               const look = KIND_LOOK[entry.kind]
-              const followUp = entry.follow_up_date ? followUpState(entry.follow_up_date, entry.follow_up_done, today) : null
+              const followUp = entry.follow_up_date
+                ? followUpState(entry.follow_up_date, entry.follow_up_done, today)
+                : null
               const isStageChange = entry.kind === 'stage_change'
               return (
-                <li key={entry.id} className="flex gap-3 border-b border-hair py-3 last:border-b-0" data-testid="timeline-entry">
+                <li
+                  key={entry.id}
+                  className="flex gap-3 border-b border-hair py-3 last:border-b-0"
+                  data-testid="timeline-entry"
+                >
                   <KindIcon kind={entry.kind} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline gap-2 text-[12px] text-ink-muted">
@@ -122,7 +136,11 @@ export function Timeline({ entries, showOn = false, loading = false, emptyMessag
                       <div className="mt-1.5 flex items-center gap-2 text-[12px]">
                         <span
                           className={`mono text-[11px] font-semibold ${
-                            followUp.overdue ? 'text-alert-strong' : entry.follow_up_done ? 'text-primary-text' : 'text-ink-muted'
+                            followUp.overdue
+                              ? 'text-alert-strong'
+                              : entry.follow_up_done
+                                ? 'text-primary-text'
+                                : 'text-ink-muted'
                           }`}
                         >
                           {entry.follow_up_done && <Check size={12} className="mr-1 inline" aria-hidden="true" />}
@@ -158,7 +176,11 @@ export function Timeline({ entries, showOn = false, loading = false, emptyMessag
           </ol>
         </section>
       ))}
-      <ActivityForm open={editing !== undefined} onOpenChange={(open) => !open && setEditing(undefined)} activity={editing} />
+      <ActivityForm
+        open={editing !== undefined}
+        onOpenChange={(open) => !open && setEditing(undefined)}
+        activity={editing}
+      />
       <DeleteDialog target={deleting} onClose={() => setDeleting(null)} />
     </div>
   )

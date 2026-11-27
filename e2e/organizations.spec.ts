@@ -1,5 +1,17 @@
 import { expect, test } from './fixtures'
-import { apiGet, columnTexts, dialog, expectToast, fillForm, findByName, mainButton, openSection, row, search, tableRows } from './helpers'
+import {
+  apiGet,
+  columnTexts,
+  dialog,
+  expectToast,
+  fillForm,
+  findByName,
+  mainButton,
+  openSection,
+  row,
+  search,
+  tableRows,
+} from './helpers'
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
@@ -9,7 +21,12 @@ test.beforeEach(async ({ page }) => {
 test('add, search, sort both ways and edit an organization, and each change is kept', async ({ page, request }) => {
   await mainButton(page, 'Add organization').click()
   const form = dialog(page, 'Add organization')
-  await fillForm(form, { Name: 'Acme Analytics', Website: 'acme.example', Industry: 'Software', Notes: 'Met at a trade show.' })
+  await fillForm(form, {
+    Name: 'Acme Analytics',
+    Website: 'acme.example',
+    Industry: 'Software',
+    Notes: 'Met at a trade show.',
+  })
   await form.getByRole('button', { name: 'Save' }).click()
   await expectToast(page, 'Organization saved')
   await expect(form).toBeHidden()
@@ -36,7 +53,8 @@ test('add, search, sort both ways and edit an organization, and each change is k
   await expect.poll(() => columnTexts(page, 0)).toEqual([...ascending].reverse())
   await page.getByRole('button', { name: 'Open pipeline' }).click()
   const money = async () => (await columnTexts(page, 5)).map((t) => Number(t.replace(/[$,]/g, '')))
-  const isSorted = (values: number[]) => values.every((v, i) => i === 0 || v <= values[i - 1]!) || values.every((v, i) => i === 0 || v >= values[i - 1]!)
+  const isSorted = (values: number[]) =>
+    values.every((v, i) => i === 0 || v <= values[i - 1]!) || values.every((v, i) => i === 0 || v >= values[i - 1]!)
   await expect.poll(async () => isSorted(await money())).toBe(true)
   const pipeline = await money()
 
@@ -75,7 +93,10 @@ test('a name is needed', async ({ page }) => {
 
 test('deleting an organization says what else goes, then removes it all', async ({ page, request }) => {
   const larkspur = await findByName(request, 'organizations', 'Larkspur Learning')
-  const check = await apiGet<{ contacts: number; deals: number; activities: number }>(request, `/organizations/${larkspur.id}/delete-check`)
+  const check = await apiGet<{ contacts: number; deals: number; activities: number }>(
+    request,
+    `/organizations/${larkspur.id}/delete-check`,
+  )
   expect(check.contacts).toBeGreaterThan(0)
 
   await page.getByRole('button', { name: 'Delete Larkspur Learning' }).click()

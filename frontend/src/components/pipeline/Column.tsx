@@ -55,7 +55,10 @@ export function Column({ stage, ids, deals, figuresFrom, onAdd }: ColumnProps) {
           {usd(figures.total)}
         </div>
         <div className="text-[11px] text-ink-muted">
-          Expected <span className="mono" data-testid="column-expected">{usd(figures.expected)}</span>
+          Expected{' '}
+          <span className="mono" data-testid="column-expected">
+            {usd(figures.expected)}
+          </span>
         </div>
       </div>
       {isClosed(stage) && <div className="mt-1.5 text-[11px] text-ink-muted">Closed in the last 30 days</div>}
@@ -72,7 +75,9 @@ export function Column({ stage, ids, deals, figuresFrom, onAdd }: ColumnProps) {
             const deal = deals.get(id)
             return deal ? <SortableDealCard key={id} deal={deal} /> : null
           })}
-          {ids.length === 0 && <li className="list-none py-5 text-center text-[12px] text-ink-muted">No deals here yet</li>}
+          {ids.length === 0 && (
+            <li className="list-none py-5 text-center text-[12px] text-ink-muted">No deals here yet</li>
+          )}
         </ul>
       </SortableContext>
       <button

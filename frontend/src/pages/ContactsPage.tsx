@@ -20,7 +20,14 @@ const dash = <span className="text-ink-muted">–</span>
 
 const columns: Column<Contact>[] = [
   { id: 'name', accessorKey: 'name', header: 'Name', sortFn: 'text' },
-  { id: 'job_title', accessorFn: (c) => c.job_title ?? undefined, header: 'Job title', sortFn: 'text', sortUndefined: 'last', cell: ({ getValue }) => (getValue() as string | undefined) ?? dash },
+  {
+    id: 'job_title',
+    accessorFn: (c) => c.job_title ?? undefined,
+    header: 'Job title',
+    sortFn: 'text',
+    sortUndefined: 'last',
+    cell: ({ getValue }) => (getValue() as string | undefined) ?? dash,
+  },
   {
     id: 'organization',
     accessorKey: 'organization_name',
@@ -49,7 +56,16 @@ const columns: Column<Contact>[] = [
       )
     },
   },
-  { id: 'phone', accessorFn: (c) => c.phone ?? undefined, header: 'Phone', sortFn: 'text', sortUndefined: 'last', cell: ({ getValue }) => <span className="mono text-[13px] whitespace-nowrap">{(getValue() as string | undefined) ?? '–'}</span> },
+  {
+    id: 'phone',
+    accessorFn: (c) => c.phone ?? undefined,
+    header: 'Phone',
+    sortFn: 'text',
+    sortUndefined: 'last',
+    cell: ({ getValue }) => (
+      <span className="mono text-[13px] whitespace-nowrap">{(getValue() as string | undefined) ?? '–'}</span>
+    ),
+  },
   {
     id: 'status',
     accessorKey: 'status',
@@ -113,7 +129,7 @@ export function ContactsPage() {
   const [form, setForm] = useState<{ open: boolean; contact?: Contact }>({ open: false })
   const [deleting, setDeleting] = useState<DeleteTarget | null>(null)
   const status = params.get('status')
-  const all = contacts.data ?? []
+  const all = useMemo(() => contacts.data ?? [], [contacts.data])
   const shown = useMemo(() => (status ? all.filter((c) => c.status === status) : all), [all, status])
 
   return (

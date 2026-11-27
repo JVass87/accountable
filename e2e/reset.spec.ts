@@ -7,7 +7,9 @@ test('npm run seed -- --yes brings back the sample data', async ({ page, request
   const cobalt = await findByName(request, 'organizations', 'Cobalt Freight')
   expect((await request.delete(`/api/organizations/${cobalt.id}`)).status()).toBe(204)
   const larkspur = await findByName(request, 'organizations', 'Larkspur Learning')
-  expect((await request.patch(`/api/organizations/${larkspur.id}`, { data: { name: 'Renamed Learning' } })).ok()).toBe(true)
+  expect((await request.patch(`/api/organizations/${larkspur.id}`, { data: { name: 'Renamed Learning' } })).ok()).toBe(
+    true,
+  )
 
   await page.goto('/organizations')
   await expect(row(page, 'Renamed Learning')).toBeVisible()

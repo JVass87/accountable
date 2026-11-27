@@ -34,7 +34,16 @@ test('nothing is fetched from the internet, fonts included', async ({ page }) =>
     const url = new URL(request.url())
     if (!['127.0.0.1', 'localhost'].includes(url.hostname) && url.protocol !== 'data:') outside.push(request.url())
   })
-  for (const path of ['/', '/organizations', '/contacts', '/deals', '/pipeline', '/organizations/1', '/contacts/1', '/deals/1']) {
+  for (const path of [
+    '/',
+    '/organizations',
+    '/contacts',
+    '/deals',
+    '/pipeline',
+    '/organizations/1',
+    '/contacts/1',
+    '/deals/1',
+  ]) {
     await page.goto(path)
     await page.waitForLoadState('networkidle')
   }

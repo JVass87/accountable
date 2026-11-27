@@ -22,7 +22,15 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   icon?: ReactNode
 }
 
-export function Button({ variant = 'secondary', size = 'md', icon, className = '', children, type = 'button', ...rest }: ButtonProps) {
+export function Button({
+  variant = 'secondary',
+  size = 'md',
+  icon,
+  className = '',
+  children,
+  type = 'button',
+  ...rest
+}: ButtonProps) {
   return (
     <button type={type} className={`${buttonClass(variant, size)} ${className}`} {...rest}>
       {icon}
@@ -37,8 +45,18 @@ type IconButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 }
 
 /** A small square button with only an icon, and an accessible name. */
-export function IconButton({ label, tone = 'default', className = '', children, type = 'button', ...rest }: IconButtonProps) {
-  const color = tone === 'danger' ? 'text-ink-muted hover:text-alert-strong hover:bg-tint-alert' : 'text-ink-muted hover:text-ink hover:bg-soft'
+export function IconButton({
+  label,
+  tone = 'default',
+  className = '',
+  children,
+  type = 'button',
+  ...rest
+}: IconButtonProps) {
+  const color =
+    tone === 'danger'
+      ? 'text-ink-muted hover:text-alert-strong hover:bg-tint-alert'
+      : 'text-ink-muted hover:text-ink hover:bg-soft'
   return (
     <button
       type={type}

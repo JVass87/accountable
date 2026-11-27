@@ -37,23 +37,79 @@ class Person:
 
 
 ORGANIZATIONS: list[Org] = [
-    Org("harbor", "Harbor Point Health", "Healthcare", "harborpointhealth.example", "Regional hospital group with six sites. Replacing a patchwork of scheduling tools."),
-    Org("cobalt", "Cobalt Freight", "Logistics", "cobaltfreight.example", "Mid-size carrier, 400 trucks. Piloting fleet analytics on two depots."),
-    Org("larkspur", "Larkspur Learning", "Education", "larkspurlearning.example", "Private college with three campuses."),
-    Org("tidewater", "Tidewater Credit Union", "Financial services", "tidewatercu.example", "Went live on mobile banking in November. Strong reference customer."),
+    Org(
+        "harbor",
+        "Harbor Point Health",
+        "Healthcare",
+        "harborpointhealth.example",
+        "Regional hospital group with six sites. Replacing a patchwork of scheduling tools.",
+    ),
+    Org(
+        "cobalt",
+        "Cobalt Freight",
+        "Logistics",
+        "cobaltfreight.example",
+        "Mid-size carrier, 400 trucks. Piloting fleet analytics on two depots.",
+    ),
+    Org(
+        "larkspur", "Larkspur Learning", "Education", "larkspurlearning.example", "Private college with three campuses."
+    ),
+    Org(
+        "tidewater",
+        "Tidewater Credit Union",
+        "Financial services",
+        "tidewatercu.example",
+        "Went live on mobile banking in November. Strong reference customer.",
+    ),
     Org("juniper", "Juniper Row Hotels", "Hospitality", "juniperrow.example", "Boutique hotel chain, 14 properties."),
     Org("fernhill", "Fernhill Manufacturing", "Manufacturing", "fernhillmfg.example", None),
-    Org("meridian", "Meridian Logistics", "Logistics", "meridianlogistics.example", "Tracks customers in a shared spreadsheet today. Budget approved for Q1."),
+    Org(
+        "meridian",
+        "Meridian Logistics",
+        "Logistics",
+        "meridianlogistics.example",
+        "Tracks customers in a shared spreadsheet today. Budget approved for Q1.",
+    ),
     Org("saltmarsh", "Saltmarsh Media", "Media", "saltmarshmedia.example", None),
-    Org("oakline", "Oakline Legal", "Professional services", "oaklinelegal.example", "Security review is thorough. Expect a questionnaire with every deal."),
-    Org("bluestem", "Bluestem Retail", "Retail", "bluestemretail.example", "40 stores across the Midwest. Rolling out store systems in the new year."),
+    Org(
+        "oakline",
+        "Oakline Legal",
+        "Professional services",
+        "oaklinelegal.example",
+        "Security review is thorough. Expect a questionnaire with every deal.",
+    ),
+    Org(
+        "bluestem",
+        "Bluestem Retail",
+        "Retail",
+        "bluestemretail.example",
+        "40 stores across the Midwest. Rolling out store systems in the new year.",
+    ),
     Org("pinecrest", "Pinecrest Health Partners", "Healthcare", "pinecresthealth.example", None),
     Org("northgate", "Northgate Engineering", "Engineering", "northgateeng.example", None),
     Org("brightwater", "Brightwater Energy", "Energy", "brightwaterenergy.example", "Field teams in three states."),
-    Org("quarry", "Quarry Lane Construction", "Construction", "quarrylane.example", "Chose a cheaper tool last month. Worth a check-in next year."),
-    Org("silverbirch", "Silverbirch Insurance", "Financial services", "silverbirchins.example", "Met at the regional insurance summit."),
+    Org(
+        "quarry",
+        "Quarry Lane Construction",
+        "Construction",
+        "quarrylane.example",
+        "Chose a cheaper tool last month. Worth a check-in next year.",
+    ),
+    Org(
+        "silverbirch",
+        "Silverbirch Insurance",
+        "Financial services",
+        "silverbirchins.example",
+        "Met at the regional insurance summit.",
+    ),
     Org("kestrel", "Kestrel Foods", "Food and beverage", "kestrelfoods.example", None),
-    Org("alder", "Alder & Finch Accounting", "Professional services", "alderfinch.example", "Referred by Isla Morgan at Oakline Legal."),
+    Org(
+        "alder",
+        "Alder & Finch Accounting",
+        "Professional services",
+        "alderfinch.example",
+        "Referred by Isla Morgan at Oakline Legal.",
+    ),
 ]
 
 PEOPLE: list[Person] = [
@@ -137,24 +193,40 @@ DEALS: list[DealSpec] = [
     DealSpec("juniper_impl", "Implementation services", "lucia", "new", 12_000, close_in_days=42),
     DealSpec("migration", "Data migration", "hannah", "new", 9_500, close_in_days=21),
     # Qualified
-    DealSpec("meridian_sub", "Platform subscription, 3 years", "dana", "qualified", 128_000, close_in_days=63, probability=30),
+    DealSpec(
+        "meridian_sub", "Platform subscription, 3 years", "dana", "qualified", 128_000, close_in_days=63, probability=30
+    ),
     DealSpec("onboarding", "Onboarding and training", "nora", "qualified", 8_000, close_in_days=-7),
     DealSpec("vault", "Document vault licences", "grace", "qualified", 27_000, close_in_days=25),
     DealSpec("bluestem_analytics", "Analytics add-on", "sam", "qualified", 21_500, close_in_days=69),
     DealSpec("pinecrest_support", "Premium support renewal", "amir", "qualified", 15_000, close_in_days=18),
     DealSpec("seats", "50 additional seats", "olivia", "qualified", 30_000, close_in_days=48, last_move=(3, 11, 0)),
     # Proposal
-    DealSpec("cobalt_sub", "Platform subscription, 3 years", "marcus", "proposal", 185_000, close_in_days=56, probability=40),
+    DealSpec(
+        "cobalt_sub", "Platform subscription, 3 years", "marcus", "proposal", 185_000, close_in_days=56, probability=40
+    ),
     DealSpec("harbor_impl", "Implementation services", "priya", "proposal", 56_000, close_in_days=33),
     DealSpec("larkspur_support", "Premium support", "tomas", "proposal", 14_500, close_in_days=-3),
     DealSpec("compliance", "Compliance module", "elena", "proposal", 44_000, close_in_days=14),
-    DealSpec("juniper_sub", "Platform subscription", "lucia", "proposal", 72_000, close_in_days=64, last_move=(1, 15, 10)),
+    DealSpec(
+        "juniper_sub", "Platform subscription", "lucia", "proposal", 72_000, close_in_days=64, last_move=(1, 15, 10)
+    ),
     DealSpec("field", "Field team licences", "rosa", "proposal", 38_000, close_in_days=22),
     # Negotiation
-    DealSpec("rollout", "Store rollout, 40 sites", "sam", "negotiation", 210_000, close_in_days=40, last_move=("min", 25)),
+    DealSpec(
+        "rollout", "Store rollout, 40 sites", "sam", "negotiation", 210_000, close_in_days=40, last_move=("min", 25)
+    ),
     DealSpec("route", "Route planning licences", "dana", "negotiation", 96_000, close_in_days=7),
     DealSpec("oakline_impl", "Implementation services", "grace", "negotiation", 24_000, close_in_days=-8),
-    DealSpec("fernhill_sub", "Platform subscription, 2 years", "hannah", "negotiation", 148_000, close_in_days=17, probability=90),
+    DealSpec(
+        "fernhill_sub",
+        "Platform subscription, 2 years",
+        "hannah",
+        "negotiation",
+        148_000,
+        close_in_days=17,
+        probability=90,
+    ),
     DealSpec("northgate_support", "Premium support renewal", "olivia", "negotiation", 17_500, close_in_days=-2),
     DealSpec("pinecrest_analytics", "Analytics add-on", "amir", "negotiation", 33_000, close_in_days=12),
     # Won: three in the last 30 days, at least one this month, rising over the year
@@ -193,26 +265,51 @@ DEALS: list[DealSpec] = [
     # Lost: two in the last 30 days, lost from different stages. Two were lost from each
     # stage, so the funnel shows mockup 3's figures: $2,342,500 at New down to $741,500 Won.
     DealSpec(
-        "juniper_analytics", "Analytics add-on", "lucia", "lost", 19_000, when=("days", 14),
+        "juniper_analytics",
+        "Analytics add-on",
+        "lucia",
+        "lost",
+        19_000,
+        when=("days", 14),
         path=("new", "qualified", "proposal", "negotiation", "lost"),
     ),
     DealSpec(
-        "quarry_licences", "Project licences", "jack", "lost", 54_000, when=("days", 25),
+        "quarry_licences",
+        "Project licences",
+        "jack",
+        "lost",
+        54_000,
+        when=("days", 25),
         path=("new", "qualified", "proposal", "lost"),
     ),
     DealSpec(
-        "warehouse", "Data warehouse add-on", "yuki", "lost", 32_000, when=(1, 20),
+        "warehouse",
+        "Data warehouse add-on",
+        "yuki",
+        "lost",
+        32_000,
+        when=(1, 20),
         path=("new", "qualified", "lost"),
     ),
     DealSpec("guest_app", "Guest app licences", "owen", "lost", 15_000, when=(2, 5), path=("new", "lost")),
     DealSpec("scheduling", "Clinic scheduling module", "laura", "lost", 12_500, when=(4, 23), path=("new", "lost")),
     DealSpec(
-        "quarry_sub", "Platform subscription", "jack", "lost", 96_000, when=(6, 14),
+        "quarry_sub",
+        "Platform subscription",
+        "jack",
+        "lost",
+        96_000,
+        when=(6, 14),
         path=("new", "qualified", "proposal", "negotiation", "lost"),
     ),
     DealSpec("reporting", "Reporting add-on", "raj", "lost", 9_000, when=(8, 9), path=("new", "qualified", "lost")),
     DealSpec(
-        "mobile_app", "Mobile app licences", "zoe", "lost", 14_000, when=(10, 26),
+        "mobile_app",
+        "Mobile app licences",
+        "zoe",
+        "lost",
+        14_000,
+        when=(10, 26),
         path=("new", "qualified", "proposal", "lost"),
     ),
 ]
@@ -236,11 +333,17 @@ class ActivitySpec:
 
 # The ten newest entries, with the stage changes set in DEALS (spec 3.10, Recent activity).
 RECENT: list[ActivitySpec] = [
-    ActivitySpec("call", "Walked the COO through the rollout plan. They want pricing per site.", contact="sam", at=("min", 62)),
+    ActivitySpec(
+        "call", "Walked the COO through the rollout plan. They want pricing per site.", contact="sam", at=("min", 62)
+    ),
     ActivitySpec("email", "Sent the order form back for countersignature.", deal="northgate_support", at=("min", 185)),
     ActivitySpec("note", "Procurement asked for a three-year price lock.", deal="fernhill_sub", at=(1, 16, 20)),
-    ActivitySpec("call", "Intro call. They track customers in a shared spreadsheet today.", contact="dana", at=(2, 14, 30)),
-    ActivitySpec("email", "Shared the security overview and data processing terms.", deal="oakline_impl", at=(2, 10, 5)),
+    ActivitySpec(
+        "call", "Intro call. They track customers in a shared spreadsheet today.", contact="dana", at=(2, 14, 30)
+    ),
+    ActivitySpec(
+        "email", "Shared the security overview and data processing terms.", deal="oakline_impl", at=(2, 10, 5)
+    ),
     ActivitySpec("note", "Budget approved for Q1. Decision expected mid-January.", deal="meridian_sub", at=(4, 16, 45)),
     ActivitySpec("call", "Checked in after go-live. Happy with onboarding so far.", contact="elena", at=(5, 9, 40)),
 ]
@@ -248,9 +351,17 @@ RECENT: list[ActivitySpec] = [
 # Follow-ups: 4 overdue, 2 due today, 8 coming up over the next three weeks, and 6 done.
 FOLLOW_UPS: list[ActivitySpec] = [
     ActivitySpec("call", "Call about the revised proposal", contact="priya", at=(9, 10, 0), follow_up_in_days=-4),
-    ActivitySpec("email", "Send answers to the security questionnaire", deal="oakline_impl", at=(10, 15, 30), follow_up_in_days=-3),
+    ActivitySpec(
+        "email",
+        "Send answers to the security questionnaire",
+        deal="oakline_impl",
+        at=(10, 15, 30),
+        follow_up_in_days=-3,
+    ),
     ActivitySpec("call", "Ask for pilot feedback", contact="marcus", at=(11, 9, 15), follow_up_in_days=-2),
-    ActivitySpec("note", "Chase the countersigned order form", deal="northgate_support", at=(12, 16, 0), follow_up_in_days=-1),
+    ActivitySpec(
+        "note", "Chase the countersigned order form", deal="northgate_support", at=(12, 16, 0), follow_up_in_days=-1
+    ),
     ActivitySpec("note", "Send per-site pricing", deal="rollout", at=(8, 13, 0), follow_up_in_days=0),
     ActivitySpec("email", "Book the onboarding kickoff", contact="elena", at=(6, 11, 0), follow_up_in_days=0),
     ActivitySpec("note", "Demo for the finance team", deal="meridian_sub", at=(13, 14, 0), follow_up_in_days=3),
@@ -261,12 +372,39 @@ FOLLOW_UPS: list[ActivitySpec] = [
     ActivitySpec("note", "Follow up on the compliance demo", deal="compliance", at=(18, 11, 30), follow_up_in_days=11),
     ActivitySpec("call", "Check budget timing", contact="grace", at=(19, 16, 15), follow_up_in_days=13),
     ActivitySpec("note", "Quarterly check-in", contact="nora", at=(20, 10, 0), follow_up_in_days=18),
-    ActivitySpec("call", "Send the signed order form to finance", deal="banking", at=(24, 11, 0), follow_up_in_days=-20, done=True),
-    ActivitySpec("email", "Share the implementation timeline", deal="harbor_impl", at=(30, 14, 0), follow_up_in_days=-25, done=True),
-    ActivitySpec("note", "Book a demo with the clinical team", contact="laura", at=(35, 9, 30), follow_up_in_days=-30, done=True),
-    ActivitySpec("call", "Confirm seat numbers for the renewal", deal="seats", at=(40, 15, 0), follow_up_in_days=-33, done=True),
-    ActivitySpec("email", "Send the case study from Tidewater", contact="marcus", at=(44, 10, 0), follow_up_in_days=-38, done=True),
-    ActivitySpec("note", "Agree the go-live date", deal="saltmarsh_sub", at=(50, 13, 30), follow_up_in_days=-45, done=True),
+    ActivitySpec(
+        "call",
+        "Send the signed order form to finance",
+        deal="banking",
+        at=(24, 11, 0),
+        follow_up_in_days=-20,
+        done=True,
+    ),
+    ActivitySpec(
+        "email",
+        "Share the implementation timeline",
+        deal="harbor_impl",
+        at=(30, 14, 0),
+        follow_up_in_days=-25,
+        done=True,
+    ),
+    ActivitySpec(
+        "note", "Book a demo with the clinical team", contact="laura", at=(35, 9, 30), follow_up_in_days=-30, done=True
+    ),
+    ActivitySpec(
+        "call", "Confirm seat numbers for the renewal", deal="seats", at=(40, 15, 0), follow_up_in_days=-33, done=True
+    ),
+    ActivitySpec(
+        "email",
+        "Send the case study from Tidewater",
+        contact="marcus",
+        at=(44, 10, 0),
+        follow_up_in_days=-38,
+        done=True,
+    ),
+    ActivitySpec(
+        "note", "Agree the go-live date", deal="saltmarsh_sub", at=(50, 13, 30), follow_up_in_days=-45, done=True
+    ),
 ]
 
 # Everyday notes, calls and emails over the past 90 days, by who or what they're on.

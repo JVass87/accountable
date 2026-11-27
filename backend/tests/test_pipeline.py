@@ -1,8 +1,7 @@
 """The board and moving cards on it (spec 3.9 and 4.3)."""
 
-from sqlalchemy import select
-
 from accountable.tables import deals
+from sqlalchemy import select
 
 from .conftest import days, ok
 
@@ -12,7 +11,9 @@ def board(client):
 
 
 def move(client, deal, stage, before=None):
-    return client.post(f"/api/deals/{deal['id']}/move", json={"stage": stage, "before_deal_id": before["id"] if before else None})
+    return client.post(
+        f"/api/deals/{deal['id']}/move", json={"stage": stage, "before_deal_id": before["id"] if before else None}
+    )
 
 
 def positions(engine, stage):

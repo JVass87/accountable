@@ -26,7 +26,11 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const MAX_VALUE = 100_000_000
 
 const name = z.string().trim().min(1, { error: MESSAGES.name }).max(200, { error: MESSAGES.tooLong })
-const optional = (max: number) => z.string().trim().max(max, { error: `Keep this to ${max} characters or fewer.` })
+const optional = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, { error: `Keep this to ${max} characters or fewer.` })
 
 export const organizationSchema = z.object({
   name,
@@ -64,10 +68,13 @@ export function makeDealSchema(today: Day) {
         .string()
         .trim()
         .min(1, { error: MESSAGES.value })
-        .refine((v) => {
-          const n = parseDollars(v)
-          return n !== null && n <= MAX_VALUE
-        }, { error: MESSAGES.valueRange }),
+        .refine(
+          (v) => {
+            const n = parseDollars(v)
+            return n !== null && n <= MAX_VALUE
+          },
+          { error: MESSAGES.valueRange },
+        ),
       probability: z
         .string()
         .trim()

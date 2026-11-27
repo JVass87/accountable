@@ -1,10 +1,11 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
+import type { ReactNode } from 'react'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import type { StageKey } from '../api/types'
 import { stageName, stageOrder } from '../lib/stages'
-import { type Column, DataTable } from './DataTable'
+import { type Column, DataTable, parseSort, sortToText } from './DataTable'
 
 type Row = { id: number; name: string; stage: StageKey; value: number }
 
@@ -17,7 +18,8 @@ const columns: Column<Row>[] = [
     cell: ({ getValue }) => stageName(getValue() as StageKey),
     sortFn: (a, b, id) => stageOrder(a.getValue(id) as StageKey) - stageOrder(b.getValue(id) as StageKey),
   },
-  { id: 'value', accessorKey: 'value', header: 'Value', sortFn: 'basic' },
+  { id: 'value', accessorKey: 'value', header: 'Value', sortFn: 'basic', meta: { align: 'right' } },
+  { id: 'notes', header: 'Notes', cell: () => '–', enableSorting: false },
 ]
 
 const rows: Row[] = [
@@ -27,22 +29,57 @@ const rows: Row[] = [
   { id: 4, name: 'Analytics add-on', stage: 'proposal', value: 21500 },
 ]
 
-function renderTable(data: Row[] = rows, url = '/deals') {
+/** 120 deals, named so that they sort in number order. */
+const many: Row[] = Array.from({ length: 120 }, (_, i) => ({
+  id: i + 1,
+  name: `Deal ${String(i + 1).padStart(3, '0')}`,
+  stage: 'new',
+  value: i,
+}))
+
+/** Where the table is, so a test can see the search, sort and page kept in the address. */
+function Address() {
+  const location = useLocation()
+  return <p data-testid="address">{location.pathname + location.search}</p>
+}
+
+type Options = {
+  data?: Row[]
+  url?: string
+  onEdit?: (row: Row) => void
+  onDelete?: (row: Row) => void
+  toolbar?: ReactNode
+  loading?: boolean
+}
+
+function renderTable({ data = rows, url = '/deals', onEdit = vi.fn(), onDelete = vi.fn(), ...rest }: Options = {}) {
   return render(
     <MemoryRouter initialEntries={[url]}>
-      <DataTable
-        data={data}
-        columns={columns}
-        searchColumns={['name']}
-        searchLabel="Search deals"
-        defaultSort={[{ id: 'name', desc: false }]}
-        rowHref={(row) => `/deals/${row.id}`}
-        rowName={(row) => row.name}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        emptyMessage="No deals yet. Add the first one."
-        noMatchMessage={(q) => `No deals match "${q}".`}
-      />
+      <Routes>
+        <Route
+          path="/deals"
+          element={
+            <>
+              <DataTable
+                data={data}
+                columns={columns}
+                searchColumns={['name']}
+                searchLabel="Search deals"
+                defaultSort={[{ id: 'name', desc: false }]}
+                rowHref={(row) => `/deals/${row.id}`}
+                rowName={(row) => row.name}
+                onEdit={onEdit}
+                onDelete={onDelete}
+                emptyMessage="No deals yet. Add the first one."
+                noMatchMessage={(q) => `No deals match "${q}".`}
+                {...rest}
+              />
+              <Address />
+            </>
+          }
+        />
+        <Route path="/deals/:id" element={<Address />} />
+      </Routes>
     </MemoryRouter>,
   )
 }
@@ -54,6 +91,8 @@ function names() {
     .map((row) => within(row).getAllByRole('cell')[0]!.textContent)
 }
 
+const address = () => screen.getByTestId('address').textContent
+
 describe('DataTable', () => {
   it('starts with its default sort', () => {
     renderTable()
@@ -64,6 +103,7 @@ describe('DataTable', () => {
     renderTable()
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search deals' }), 'MOBILE')
     expect(names()).toEqual(['Mobile banking'])
+    expect(address()).toBe('/deals?q=MOBILE')
   })
 
   it('sorts on a heading click and reverses on a second', async () => {
@@ -77,6 +117,14 @@ describe('DataTable', () => {
     expect(screen.getByRole('columnheader', { name: /Value/ })).toHaveAttribute('aria-sort')
   })
 
+  it('says which way a column is sorted, and keeps it in the address', async () => {
+    renderTable()
+    expect(screen.getByRole('columnheader', { name: 'Name' })).toHaveAttribute('aria-sort', 'ascending')
+    await userEvent.click(screen.getByRole('button', { name: 'Name' }))
+    expect(screen.getByRole('columnheader', { name: 'Name' })).toHaveAttribute('aria-sort', 'descending')
+    expect(address()).toBe('/deals?sort=-name')
+  })
+
   it('sorts stage in pipeline order', async () => {
     renderTable()
     await userEvent.click(screen.getByRole('button', { name: 'Stage' }))
@@ -85,15 +133,26 @@ describe('DataTable', () => {
     expect([ascending, [...ascending].reverse()]).toContainEqual(order)
   })
 
+  it("doesn't offer to sort a column that can't be sorted", () => {
+    renderTable()
+    expect(screen.getByRole('columnheader', { name: 'Notes' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Notes' })).not.toBeInTheDocument()
+  })
+
   it('reads its search and sort from the address', () => {
-    renderTable(rows, '/deals?q=data&sort=-value')
+    renderTable({ url: '/deals?q=data&sort=-value' })
     expect(screen.getByRole('searchbox')).toHaveValue('data')
     expect(names()).toEqual(['Data migration'])
   })
 
   it('says when there is nothing yet', () => {
-    renderTable([])
+    renderTable({ data: [] })
     expect(screen.getByText('No deals yet. Add the first one.')).toBeInTheDocument()
+  })
+
+  it('says nothing about an empty table while it loads', () => {
+    renderTable({ data: [], loading: true })
+    expect(screen.queryByText('No deals yet. Add the first one.')).not.toBeInTheDocument()
   })
 
   it('says when nothing matches', async () => {
@@ -102,9 +161,102 @@ describe('DataTable', () => {
     expect(screen.getByText('No deals match "acme".')).toBeInTheDocument()
   })
 
-  it('names each row action', () => {
+  it('shows its toolbar beside the search box', () => {
+    renderTable({ toolbar: <button>All statuses</button> })
+    expect(screen.getByRole('button', { name: 'All statuses' })).toBeInTheDocument()
+  })
+
+  it('names each row action, and runs it on that row', async () => {
+    const onEdit = vi.fn()
+    const onDelete = vi.fn()
+    renderTable({ onEdit, onDelete })
+    await userEvent.click(screen.getByRole('button', { name: 'Edit Store rollout' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Delete Store rollout' }))
+    expect(onEdit).toHaveBeenCalledWith(rows[0])
+    expect(onDelete).toHaveBeenCalledWith(rows[0])
+    expect(address()).toBe('/deals')
+  })
+
+  it("opens a record's page when its row is clicked", async () => {
     renderTable()
-    expect(screen.getByRole('button', { name: 'Edit Store rollout' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Delete Store rollout' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('cell', { name: 'Won' }))
+    expect(address()).toBe('/deals/3')
+  })
+
+  it("opens a record's page from the link in its first cell", async () => {
+    renderTable()
+    await userEvent.click(screen.getByRole('link', { name: 'Data migration' }))
+    expect(address()).toBe('/deals/2')
+  })
+
+  it('shows 50 rows a page, with Previous and Next', async () => {
+    renderTable({ data: many })
+    expect(screen.getByText('1–50 of 120')).toBeInTheDocument()
+    expect(names()).toHaveLength(50)
+    expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+    expect(screen.getByText('51–100 of 120')).toBeInTheDocument()
+    expect(names()[0]).toBe('Deal 051')
+    expect(address()).toBe('/deals?page=2')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+    expect(screen.getByText('101–120 of 120')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Previous' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Previous' }))
+    expect(screen.getByText('1–50 of 120')).toBeInTheDocument()
+    expect(address()).toBe('/deals')
+  })
+
+  it('has no pages for 50 rows or fewer', () => {
+    renderTable({ data: many.slice(0, 50) })
+    expect(screen.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument()
+  })
+
+  it('reads its page from the address', () => {
+    renderTable({ data: many, url: '/deals?page=3' })
+    expect(screen.getByText('101–120 of 120')).toBeInTheDocument()
+  })
+
+  it('starts at the first page for a page it cannot read', () => {
+    renderTable({ data: many, url: '/deals?page=last' })
+    expect(screen.getByText('1–50 of 120')).toBeInTheDocument()
+  })
+
+  it('goes back to the first page when the search or sort changes', async () => {
+    renderTable({ data: many, url: '/deals?page=2' })
+    await userEvent.type(screen.getByRole('searchbox'), 'Deal 0')
+    expect(screen.getByText('1–50 of 99')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Value' }))
+    expect(screen.getByText('1–50 of 99')).toBeInTheDocument()
+    expect(address()).not.toContain('page=')
+  })
+})
+
+describe('the sort in the address', () => {
+  it('reads one column or several, a minus meaning descending', () => {
+    expect(parseSort('stage,-close_date', [])).toEqual([
+      { id: 'stage', desc: false },
+      { id: 'close_date', desc: true },
+    ])
+  })
+
+  it('falls back to the default when there is none', () => {
+    const fallback = [{ id: 'name', desc: false }]
+    expect(parseSort(null, fallback)).toBe(fallback)
+    expect(parseSort('', fallback)).toBe(fallback)
+  })
+
+  it('writes the same form it reads', () => {
+    expect(
+      sortToText([
+        { id: 'stage', desc: false },
+        { id: 'close_date', desc: true },
+      ]),
+    ).toBe('stage,-close_date')
   })
 })

@@ -42,7 +42,11 @@ export function PipelinePage() {
           <p className="m-0 text-ink-muted">Loading the pipeline…</p>
         </Panel>
       )}
-      <DealForm open={adding !== null} onOpenChange={(open) => !open && setAdding(null)} defaults={adding ? { stage: adding } : undefined} />
+      <DealForm
+        open={adding !== null}
+        onOpenChange={(open) => !open && setAdding(null)}
+        defaults={adding ? { stage: adding } : undefined}
+      />
     </Layout>
   )
 }

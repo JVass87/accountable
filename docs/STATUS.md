@@ -64,6 +64,7 @@ It asks first, because this replaces every change you've made. Type `yes` and pr
 
 ### For developers
 
+- `npm run check` runs every check before a change is done: formatting (Prettier, ruff format), lint and complexity (ESLint, ruff check), types (tsc, ty), secrets (gitleaks), then everything `npm test` runs, with at least 80% unit test coverage. It carries on after a failure, prints a summary and exits with 1 if any check failed. `npm run check:quick` leaves out the end-to-end tests, and `npm run format` fixes the formatting. It needs gitleaks: on Windows `winget install Gitleaks.Gitleaks`, on Mac `brew install gitleaks`, on Linux download it from https://github.com/gitleaks/gitleaks/releases. Then open a new terminal window.
 - `npm test` installs what's missing, then runs every check: the type check, the backend tests (pytest), the frontend tests (Vitest) and the end-to-end tests (Playwright, in the installed Google Chrome). It runs all four even when one fails, prints a summary, and exits with 1 if any failed. `npm run typecheck`, `npm run test:backend`, `npm run test:frontend` and `npm run test:e2e` run one at a time. The end-to-end tests start the app themselves with `npm run dev` on ports 5174 and 8001 with their own database, `data/e2e.db`, so they never touch your data and can run while the app is open. Google Chrome must be installed.
 - Your data is in `data/accountable.db`. Delete that file to start again with fresh sample data the next time the app starts.
 
@@ -105,3 +106,24 @@ It asks first, because this replaces every change you've made. Type `yes` and pr
 
 - **Docs reorganized for future changes.** The MVP's intent and plan moved to `docs/changes/mvp/`. `docs/spec.md` now describes the whole product as it stands today. It opens with the problem from the intent, and no longer defers to the intent. Its section and decision numbers are unchanged, because the code cites them. It also catches up with the build: the settings, the testing reset route, native selects, the pipeline's scrolling columns, dragging and arrow keys, the fades, the frontend's checks before a request, `npm test`'s summary, and the exact sample data. `AGENTS.md` says to read the spec first, and to read only the current change's folder in `docs/changes/<branch name>/`. `docs/REVIEW.md` flags code the spec doesn't describe. No code changed.
 - **Coding standards.** `docs/STANDARDS.md` says how code is written in this repo. `AGENTS.md` points to it, and `docs/REVIEW.md` has a pass that checks each change against it.
+- **`npm run check` enforces the standards.**
+  - **The commands.** `npm run check` runs formatting (Prettier, ruff format), lint with a cyclomatic complexity of at most 15 (ESLint with the recommended TypeScript, React Hooks and jsx-a11y rules, failing on warnings; ruff check with C901), types (tsc, ty), secrets (gitleaks), then `npm test`'s checks. The unit tests now fail under 80% coverage. `npm run check:quick` leaves out the end-to-end tests, and `npm run format` fixes the formatting. `scripts/run-checks.mjs` holds the runner that `npm test` and `npm run check` share. `AGENTS.md` says to run `npm run check` before calling work done, and to ask before loosening a rule.
+  - **The secrets check.** gitleaks scans every commit on every branch, then a copy of the files git would commit next (`scripts/secrets.mjs`). gitleaks can't skip git-ignored files by itself, so `.env` is left out by git's own ignore rules rather than an allowlist. That way a `.env` that was ever committed would still be found. This was proved in a scratch repo: a key in a git-ignored `.env` passed, a key in a new file failed, and a `.env` force-committed on another branch failed.
+  - **Proof.** `npm run check` passes all 10 checks:
+    - pytest: 218 tests, 96% backend coverage, lines and branches.
+    - Vitest: 346 tests, 99.2% statements, 96.1% branches, 99.2% functions, 99.6% lines.
+    - Playwright: 46 tests.
+    - A planted badly formatted function with a complexity of 17, in both the frontend and the backend, made `npm run check:quick` fail at Prettier, ESLint and ruff check and exit with 1, while the other checks still ran.
+  - **What the checks found, fixed without loosening a rule:**
+    - Four forms reset themselves in an effect when their dialog opened. Their fields now mount fresh each time the dialog opens, so no effect is needed.
+    - The forms use `useWatch` instead of `watch()`.
+    - The delete dialog, the deal form and the pipeline's drop target were split into smaller functions.
+    - The pipeline no longer writes a ref while it renders.
+    - The card on the board names its button role itself.
+    - `DataTable`'s `any` became a real type.
+    - The backend reads new rows' ids through one helper, and its three `# type: ignore` comments are gone.
+    - The end-to-end console check is one fixture instead of two.
+    - Two bugs turned up along the way. A second delete on the same page showed no counts, because the dialog kept the first delete's state. The Dashboard tab was read aloud as "Dashboard3 overdue follow-ups".
+  - **Versions.** ESLint stays on 9, because jsx-a11y doesn't support 10 yet. typescript-eslint can't read TypeScript 7, so the repo root has TypeScript 6.0 for ESLint alone, and `tsc` in `frontend/` stays on 7.
+  - **Line endings.** On Windows, git checks files out with CRLF, so Prettier keeps each file's line endings (`endOfLine: auto`).
+  - **Left over:** after deleting from a record page, "doesn't exist any more" shows for a moment before the table appears, because React Router changes the page inside a transition. It's left as it is.

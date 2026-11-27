@@ -24,5 +24,20 @@ export default defineConfig({
     include: ['src/**/*.test.{ts,tsx}'],
     css: false,
     allowOnly: false, // a stray it.only would quietly skip every other test
+    // Only `npm run test:frontend` passes --coverage, which fails under 80%.
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx}'],
+      // Test code doesn't count. main.tsx only mounts the app in the page, which the end-to-end tests cover.
+      exclude: [
+        'src/**/*.test.{ts,tsx}',
+        'src/test-setup.ts',
+        'src/test-utils.tsx',
+        'src/**/*-test-helpers.tsx',
+        'src/main.tsx',
+      ],
+      reporter: ['text'],
+      thresholds: { lines: 80, statements: 80, functions: 80, branches: 80 },
+    },
   },
 })

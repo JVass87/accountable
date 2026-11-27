@@ -16,7 +16,11 @@ Update `docs/STATUS.md` when you finish a piece of work
 ## Commands
 
 - `npm run dev`: installs what's missing, starts the backend (port 8000) and the frontend (port 5173), and opens the app
-- `npm test`: runs every check: the type check (tsc), the backend unit tests (pytest), the frontend unit tests (Vitest) and the end-to-end tests (Playwright). It carries on after a failure so you see them all, prints a summary, and exits with 1 if any check failed. Run it before you call a piece of work done; it must pass
+- `npm run check`: runs every check: formatting (Prettier, ruff format), lint (ESLint, ruff check) with a cyclomatic complexity of at most 15 per function, types (tsc, ty), secrets (gitleaks, which must be installed), then everything `npm test` runs, with at least 80% unit test coverage. It carries on after a failure so you see them all, prints a summary, and exits with 1 if any check failed. Run it before you call a piece of work done; it must pass
+  - `npm run check:quick`: the same without the end-to-end tests
+  - `npm run format`: fixes the formatting (Prettier for the frontend, ruff format for the backend)
+  - Fix what a check finds. Don't loosen a rule, skip a check, lower the coverage, or add a comment that switches a check off; if a rule doesn't suit this project, ask first
+- `npm test`: the type check (tsc), the backend unit tests (pytest), the frontend unit tests (Vitest) and the end-to-end tests (Playwright), with the same summary. The unit tests fail under 80% coverage
   - One check at a time: `npm run typecheck`, `npm run test:backend`, `npm run test:frontend`, `npm run test:e2e`
   - The end-to-end tests start their own copy of the app on ports 5174 and 8001 with `data/e2e.db`, so they can run while the app is open. They need Google Chrome installed
   - A test left focused with `.only` fails the run, because it would skip every other test

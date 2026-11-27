@@ -1,15 +1,17 @@
 """Deleting, with its counts and blocks (spec 3.6 and 4.2)."""
 
-from sqlalchemy import func, select
-
 from accountable.tables import activities, contacts, deals, organizations
+from sqlalchemy import func, select
 
 from .conftest import ok
 
 
 def counts(engine):
     with engine.connect() as conn:
-        return {t.name: conn.scalar(select(func.count()).select_from(t)) for t in (organizations, contacts, deals, activities)}
+        return {
+            t.name: conn.scalar(select(func.count()).select_from(t))
+            for t in (organizations, contacts, deals, activities)
+        }
 
 
 def build_organization(make):

@@ -3,8 +3,9 @@
 from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import ColumnElement, Connection, delete, func, insert, select, update
+from sqlalchemy import ColumnElement, Connection, delete, func, select, update
 
+from ..db import insert_row
 from ..errors import AppError, invalid, not_found
 from ..schemas import ContactCreate, ContactUpdate
 from ..tables import activities, contacts, deals, organizations
@@ -58,9 +59,7 @@ def _deal_count(n: int) -> str:
 
 def create_contact(conn: Connection, body: ContactCreate, today: date, now: datetime) -> dict[str, Any]:
     _require_organization(conn, body.organization_id)
-    contact_id = conn.execute(
-        insert(contacts).values(**body.model_dump(), created_at=now, updated_at=now)
-    ).inserted_primary_key[0]
+    contact_id = insert_row(conn, contacts, **body.model_dump(), created_at=now, updated_at=now)
     return get_contact(conn, contact_id, today)
 
 

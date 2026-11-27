@@ -18,11 +18,15 @@ const today = '2026-11-27'
 
 describe('organization form', () => {
   it('needs a name', () => {
-    expect(errorsOf(organizationSchema, { name: '  ', website: '', industry: '', notes: '' })).toEqual({ name: 'Enter a name.' })
+    expect(errorsOf(organizationSchema, { name: '  ', website: '', industry: '', notes: '' })).toEqual({
+      name: 'Enter a name.',
+    })
   })
 
   it('accepts a name alone', () => {
-    expect(errorsOf(organizationSchema, { name: 'Larkspur Learning', website: '', industry: '', notes: '' })).toEqual({})
+    expect(errorsOf(organizationSchema, { name: 'Larkspur Learning', website: '', industry: '', notes: '' })).toEqual(
+      {},
+    )
   })
 
   it('keeps names to 200 characters', () => {
@@ -70,7 +74,17 @@ describe('deal form', () => {
   })
 
   it('needs every field', () => {
-    expect(errorsOf(schema, { ...deal, name: '', organization_id: '', contact_id: '', value_usd: '', probability: '', close_date: '' })).toEqual({
+    expect(
+      errorsOf(schema, {
+        ...deal,
+        name: '',
+        organization_id: '',
+        contact_id: '',
+        value_usd: '',
+        probability: '',
+        close_date: '',
+      }),
+    ).toEqual({
       name: 'Enter a name.',
       organization_id: 'Choose an organization.',
       contact_id: 'Choose a main contact.',
@@ -81,7 +95,9 @@ describe('deal form', () => {
   })
 
   it('keeps value and probability in range', () => {
-    expect(errorsOf(schema, { ...deal, value_usd: '100000001' }).value_usd).toBe('Enter a value from $0 to $100,000,000.')
+    expect(errorsOf(schema, { ...deal, value_usd: '100000001' }).value_usd).toBe(
+      'Enter a value from $0 to $100,000,000.',
+    )
     expect(errorsOf(schema, { ...deal, value_usd: '12.50' }).value_usd).toBe('Enter a value from $0 to $100,000,000.')
     expect(errorsOf(schema, { ...deal, probability: '101' }).probability).toBe('Enter a probability from 0 to 100.')
     expect(errorsOf(schema, { ...deal, value_usd: '$100,000,000', probability: '0' })).toEqual({})
@@ -102,7 +118,13 @@ describe('deal form', () => {
 })
 
 describe('activity form', () => {
-  const activity = { kind: 'call', description: 'Intro call', occurred_at: '2026-11-27T10:00', follow_up_date: '', follow_up_done: false }
+  const activity = {
+    kind: 'call',
+    description: 'Intro call',
+    occurred_at: '2026-11-27T10:00',
+    follow_up_date: '',
+    follow_up_done: false,
+  }
 
   it('needs a type, a description and a time', () => {
     expect(errorsOf(activitySchema, { ...activity, kind: '', description: ' ', occurred_at: '' })).toEqual({

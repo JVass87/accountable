@@ -107,9 +107,7 @@ def _validation_response(errors: list[dict[str, Any]]) -> JSONResponse:
             field = str(loc[1])
             fields.setdefault(field, _message(field, error))
         else:
-            return JSONResponse(
-                {"detail": "The request wasn't understood.", "fields": {}}, status_code=422
-            )
+            return JSONResponse({"detail": "The request wasn't understood.", "fields": {}}, status_code=422)
     detail = next(iter(fields.values())) if len(fields) == 1 else "Check the highlighted fields."
     return JSONResponse({"detail": detail, "fields": fields}, status_code=422)
 

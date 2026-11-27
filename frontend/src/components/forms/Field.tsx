@@ -1,6 +1,14 @@
-import { forwardRef, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes, useId } from 'react'
+import {
+  forwardRef,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
+  useId,
+} from 'react'
 import type { FieldValues, Path, UseFormSetError } from 'react-hook-form'
 import { ApiError, errorMessage } from '../../api/client'
+import { Button } from '../Button'
 
 const control =
   'w-full rounded-control bg-white px-3 text-[14px] text-ink ring-1 ring-field ring-inset placeholder:text-ink-muted/70 focus:ring-2 focus:ring-info focus:outline-none disabled:bg-soft disabled:text-ink-muted aria-[invalid=true]:ring-alert-strong'
@@ -63,11 +71,34 @@ export function FormError({ children }: { children: ReactNode }) {
   )
 }
 
+type FormFooterProps = {
+  /** The form that Save submits. */
+  formId: string
+  saving: boolean
+  onCancel: () => void
+}
+
+/** Cancel and Save, at the bottom of a form's dialog. */
+export function FormFooter({ formId, saving, onCancel }: FormFooterProps) {
+  return (
+    <>
+      <Button onClick={onCancel}>Cancel</Button>
+      <Button variant="primary" type="submit" form={formId} disabled={saving}>
+        {saving ? 'Saving…' : 'Save'}
+      </Button>
+    </>
+  )
+}
+
 /**
  * Shows a server refusal on the form: each field's message under its field, and
  * anything else at the top. Returns the message for the top, if any.
  */
-export function applyServerErrors<T extends FieldValues>(error: unknown, setError: UseFormSetError<T>, fields: readonly string[]): string | null {
+export function applyServerErrors<T extends FieldValues>(
+  error: unknown,
+  setError: UseFormSetError<T>,
+  fields: readonly string[],
+): string | null {
   if (error instanceof ApiError && !error.unreachable) {
     let shown = false
     for (const [field, message] of Object.entries(error.fields)) {

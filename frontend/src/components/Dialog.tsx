@@ -13,7 +13,10 @@ type DialogProps = {
   width?: number
 }
 
-/** A dialog over the page (spec 4.7). Escape or Cancel closes it without saving. */
+/**
+ * A dialog over the page (spec 4.7). Escape or Cancel closes it without saving.
+ * Its content mounts each time it opens, so a form inside starts afresh.
+ */
 export function Dialog({ open, onOpenChange, title, description, children, footer, width = 500 }: DialogProps) {
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
@@ -28,7 +31,9 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
             <div>
               <RadixDialog.Title className="m-0 text-[18px] font-semibold">{title}</RadixDialog.Title>
               {description && (
-                <RadixDialog.Description className="m-0 mt-1 text-[13px] text-ink-muted">{description}</RadixDialog.Description>
+                <RadixDialog.Description className="m-0 mt-1 text-[13px] text-ink-muted">
+                  {description}
+                </RadixDialog.Description>
               )}
             </div>
             <RadixDialog.Close

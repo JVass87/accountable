@@ -18,7 +18,7 @@ import {
   useSensors,
 } from '@dnd-kit/core'
 import { arrayMove, sortableKeyboardCoordinates } from '@dnd-kit/sortable'
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { errorMessage } from '../../api/client'
 import { useMoveDeal } from '../../api/queries'
@@ -31,13 +31,50 @@ import { Column, columnId } from './Column'
 import { DealCard, noteDragEnd } from './DealCard'
 
 type Items = Record<StageKey, number[]>
+type CollisionArgs = Parameters<CollisionDetection>[0]
+type Point = NonNullable<CollisionArgs['pointerCoordinates']>
 
 const idsOf = (board: Pipeline): Items =>
   Object.fromEntries(board.columns.map((c) => [c.stage, c.deals.map((d) => d.id)])) as Items
 
+const COLUMN = 'column:'
+
+/** The stage of a column's id, or undefined for a card's id. */
+function columnStage(id: UniqueIdentifier): StageKey | undefined {
+  return typeof id === 'string' && id.startsWith(COLUMN) ? (id.slice(COLUMN.length) as StageKey) : undefined
+}
+
 function stageOf(id: UniqueIdentifier, items: Items): StageKey | undefined {
-  if (typeof id === 'string' && id.startsWith('column:')) return id.slice('column:'.length) as StageKey
-  return STAGE_KEYS.find((stage) => items[stage].includes(id as number))
+  return columnStage(id) ?? STAGE_KEYS.find((stage) => items[stage].includes(id as number))
+}
+
+function isInside(point: Point, rect: DOMRect): boolean {
+  return point.x >= rect.left && point.x <= rect.right && point.y >= rect.top && point.y <= rect.bottom
+}
+
+/**
+ * With a mouse, only what's under the pointer counts. In the gap between two columns the card
+ * keeps its last target: going by what the card overlaps there made it bounce between the two
+ * columns for ever, as each made room for it in turn. Off the board, it has no target.
+ */
+function targetUnderPointer(
+  args: CollisionArgs,
+  pointer: Point,
+  board: HTMLElement | null,
+  lastTarget: UniqueIdentifier | null,
+): UniqueIdentifier | null {
+  const under = getFirstCollision(pointerWithin(args), 'id')
+  if (under != null) return under
+  return board && isInside(pointer, board.getBoundingClientRect()) ? lastTarget : null
+}
+
+/** The keyboard puts the card right on its target, so what it overlaps decides. */
+const targetOverlapped = (args: CollisionArgs) => getFirstCollision(rectIntersection(args), 'id')
+
+/** Of a column's cards, the one nearest the dragged card. */
+function nearestCard(args: CollisionArgs, ids: number[]): UniqueIdentifier | undefined {
+  const inColumn = args.droppableContainers.filter((c) => ids.includes(c.id as number))
+  return closestCenter({ ...args, droppableContainers: inColumn })[0]?.id
 }
 
 /**
@@ -49,8 +86,12 @@ export function Board({ board, onAdd }: { board: Pipeline; onAdd: (stage: StageK
   const moveDeal = useMoveDeal()
   const [items, setItems] = useState<Items | null>(null)
   const [activeId, setActiveId] = useState<number | null>(null)
+  // dnd-kit keeps the coordinate getter it was given when the card was picked up, and calls
+  // the handlers after a render, so they read the cards' order as last shown from here.
   const itemsRef = useRef<Items | null>(null)
-  itemsRef.current = items
+  useLayoutEffect(() => {
+    itemsRef.current = items
+  }, [items])
 
   const shown = items ?? idsOf(board)
   const deals = useMemo(() => new Map(board.columns.flatMap((c) => c.deals).map((d) => [d.id, d])), [board])
@@ -85,35 +126,22 @@ export function Board({ board, onAdd }: { board: Pipeline; onAdd: (stage: StageK
   const boardRef = useRef<HTMLDivElement>(null)
   const lastOver = useRef<UniqueIdentifier | null>(null)
 
-  const collisionDetection: CollisionDetection = useCallback((args) => {
-    const current = itemsRef.current
-    const pointer = args.pointerCoordinates
-    let overId: UniqueIdentifier | null | undefined
-    if (pointer) {
-      // With a mouse, only what's under the pointer counts. In the gap between two columns the card
-      // keeps its last target: going by what the card overlaps there made it bounce between the two
-      // columns for ever, as each made room for it in turn. Off the board, it has no target.
-      overId = getFirstCollision(pointerWithin(args), 'id')
-      if (overId == null) {
-        const board = boardRef.current?.getBoundingClientRect()
-        const onBoard = board && pointer.x >= board.left && pointer.x <= board.right && pointer.y >= board.top && pointer.y <= board.bottom
-        overId = onBoard ? lastOver.current : null
-      }
-    } else {
-      // The keyboard puts the card right on its target, so what it overlaps decides.
-      overId = getFirstCollision(rectIntersection(args), 'id')
-    }
-    if (overId == null) return []
-    // Over a column, aim at its nearest card, so a drop below the last card lands at the bottom.
-    const stage = typeof overId === 'string' && overId.startsWith('column:') ? (overId.slice(7) as StageKey) : null
-    if (stage && current && current[stage].length > 0) {
-      const inColumn = args.droppableContainers.filter((c) => current[stage].includes(c.id as number))
-      const nearest = closestCenter({ ...args, droppableContainers: inColumn })[0]
-      if (nearest) overId = nearest.id
-    }
-    lastOver.current = overId
-    return [{ id: overId }]
-  }, [])
+  // dnd-kit runs this as it renders, so it goes by the cards' order in this render.
+  const collisionDetection: CollisionDetection = useCallback(
+    (args) => {
+      const pointer = args.pointerCoordinates
+      let overId = pointer
+        ? targetUnderPointer(args, pointer, boardRef.current, lastOver.current)
+        : targetOverlapped(args)
+      if (overId == null) return []
+      // Over a column, aim at its nearest card, so a drop below the last card lands at the bottom.
+      const stage = columnStage(overId)
+      if (stage && items && items[stage].length > 0) overId = nearestCard(args, items[stage]) ?? overId
+      lastOver.current = overId
+      return [{ id: overId }]
+    },
+    [items],
+  )
 
   const reset = () => {
     setItems(null)
@@ -188,8 +216,10 @@ export function Board({ board, onAdd }: { board: Pipeline; onAdd: (stage: StageK
 
   const announcements: Announcements = {
     onDragStart: ({ active: a }) => `Picked up ${name(a.id)}. It's in ${where(a.id)}.`,
-    onDragOver: ({ active: a, over }) => (over ? `${name(a.id)} is now in ${where(a.id)}.` : `${name(a.id)} is no longer over a column.`),
-    onDragEnd: ({ active: a, over }) => (over ? `${name(a.id)} was dropped in ${where(a.id)}.` : `${name(a.id)} was dropped back where it was.`),
+    onDragOver: ({ active: a, over }) =>
+      over ? `${name(a.id)} is now in ${where(a.id)}.` : `${name(a.id)} is no longer over a column.`,
+    onDragEnd: ({ active: a, over }) =>
+      over ? `${name(a.id)} was dropped in ${where(a.id)}.` : `${name(a.id)} was dropped back where it was.`,
     onDragCancel: ({ active: a }) => `Cancelled. ${name(a.id)} is back where it was.`,
   }
 
@@ -202,7 +232,9 @@ export function Board({ board, onAdd }: { board: Pipeline; onAdd: (stage: StageK
       onDragEnd={onDragEnd}
       onDragCancel={reset}
       // Each column scrolls by itself; the page doesn't, so the board stays put under the pointer.
-      autoScroll={{ canScroll: (element) => element !== document.scrollingElement && element !== document.documentElement }}
+      autoScroll={{
+        canScroll: (element) => element !== document.scrollingElement && element !== document.documentElement,
+      }}
       accessibility={{
         announcements,
         screenReaderInstructions: {
@@ -227,4 +259,3 @@ export function Board({ board, onAdd }: { board: Pipeline; onAdd: (stage: StageK
     </DndContext>
   )
 }
-

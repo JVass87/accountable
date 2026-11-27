@@ -24,10 +24,30 @@ def fields_of(response):
         ("/api/deals", {"organization_id": 1, "contact_id": 1, "value_usd": 1}, "name", "Enter a name."),
         ("/api/deals", {"name": "Deal", "contact_id": 1, "value_usd": 1}, "organization_id", "Choose an organization."),
         ("/api/deals", {"name": "Deal", "organization_id": 1, "value_usd": 1}, "contact_id", "Choose a main contact."),
-        ("/api/deals", {"name": "Deal", "organization_id": 1, "contact_id": 1}, "value_usd", "Enter a value in US dollars."),
-        ("/api/activities", {"contact_id": 1, "description": "x", "occurred_at": "2026-11-27T10:00:00Z"}, "kind", "Choose a type."),
-        ("/api/activities", {"kind": "call", "contact_id": 1, "occurred_at": "2026-11-27T10:00:00Z"}, "description", "Enter a description."),
-        ("/api/activities", {"kind": "call", "contact_id": 1, "description": "x"}, "occurred_at", "Choose a date and time."),
+        (
+            "/api/deals",
+            {"name": "Deal", "organization_id": 1, "contact_id": 1},
+            "value_usd",
+            "Enter a value in US dollars.",
+        ),
+        (
+            "/api/activities",
+            {"contact_id": 1, "description": "x", "occurred_at": "2026-11-27T10:00:00Z"},
+            "kind",
+            "Choose a type.",
+        ),
+        (
+            "/api/activities",
+            {"kind": "call", "contact_id": 1, "occurred_at": "2026-11-27T10:00:00Z"},
+            "description",
+            "Enter a description.",
+        ),
+        (
+            "/api/activities",
+            {"kind": "call", "contact_id": 1, "description": "x"},
+            "occurred_at",
+            "Choose a date and time.",
+        ),
     ],
 )
 def test_each_required_field_is_refused_when_missing(client, path, body, field, message):
@@ -38,9 +58,18 @@ def test_a_required_field_cant_be_cleared_on_edit(client, make):
     organization = make.organization()
     contact = make.contact(organization)
     deal = make.deal(contact)
-    assert fields_of(client.patch(f"/api/organizations/{organization['id']}", json={"name": None}))["name"] == "Enter a name."
-    assert fields_of(client.patch(f"/api/contacts/{contact['id']}", json={"organization_id": None}))["organization_id"] == "Choose an organization."
-    assert fields_of(client.patch(f"/api/deals/{deal['id']}", json={"contact_id": None}))["contact_id"] == "Choose a main contact."
+    assert (
+        fields_of(client.patch(f"/api/organizations/{organization['id']}", json={"name": None}))["name"]
+        == "Enter a name."
+    )
+    assert (
+        fields_of(client.patch(f"/api/contacts/{contact['id']}", json={"organization_id": None}))["organization_id"]
+        == "Choose an organization."
+    )
+    assert (
+        fields_of(client.patch(f"/api/deals/{deal['id']}", json={"contact_id": None}))["contact_id"]
+        == "Choose a main contact."
+    )
 
 
 def test_a_name_longer_than_200_characters_is_refused(client):
@@ -75,7 +104,9 @@ def test_a_website_gets_https_when_no_scheme_is_typed(client, make):
 def test_email_format_is_checked(client, make):
     organization = make.organization()
     body = {"name": "Dana Whitfield", "organization_id": organization["id"], "email": "dana at meridian"}
-    assert fields_of(client.post("/api/contacts", json=body))["email"] == "Enter an email address like name@example.com."
+    assert (
+        fields_of(client.post("/api/contacts", json=body))["email"] == "Enter an email address like name@example.com."
+    )
     assert make.contact(organization, email="dana@meridian.example")["email"] == "dana@meridian.example"
     assert make.contact(organization, email="")["email"] is None
 
@@ -116,7 +147,9 @@ def test_a_deal_needs_a_main_contact_from_its_organization(client, make):
     contact = make.contact()
     stranger = make.contact()
     body = {"name": "Deal", "organization_id": contact["organization_id"], "contact_id": stranger["id"], "value_usd": 1}
-    assert fields_of(client.post("/api/deals", json=body))["contact_id"] == "Choose one of this organization's contacts."
+    assert (
+        fields_of(client.post("/api/deals", json=body))["contact_id"] == "Choose one of this organization's contacts."
+    )
 
 
 def test_a_deal_at_an_organization_with_no_contacts_says_so(client, make):
@@ -138,7 +171,12 @@ def test_changing_a_deals_organization_needs_a_contact_from_the_new_one(client, 
 @pytest.mark.parametrize("value", [-1, 100_000_001, 12.5, "lots"])
 def test_value_limits(client, make, value):
     contact = make.contact()
-    body = {"name": "Deal", "organization_id": contact["organization_id"], "contact_id": contact["id"], "value_usd": value}
+    body = {
+        "name": "Deal",
+        "organization_id": contact["organization_id"],
+        "contact_id": contact["id"],
+        "value_usd": value,
+    }
     assert fields_of(client.post("/api/deals", json=body))["value_usd"] in (
         "Enter a value from $0 to $100,000,000.",
         "Enter a value in US dollars.",
@@ -184,7 +222,10 @@ def test_a_won_or_lost_deals_close_date_cant_be_in_the_future(client, make):
     message = "A won or lost deal can't close in the future."
     assert fields_of(client.post("/api/deals", json=body))["close_date"] == message
     lost = make.deal(contact, stage="lost")
-    assert fields_of(client.patch(f"/api/deals/{lost['id']}", json={"close_date": days(1).isoformat()}))["close_date"] == message
+    assert (
+        fields_of(client.patch(f"/api/deals/{lost['id']}", json={"close_date": days(1).isoformat()}))["close_date"]
+        == message
+    )
     # An open deal's expected close date can be in the future, or past.
     open_deal = make.deal(contact)
     assert make.patch_deal(open_deal, close_date=days(-5))["close_date"] == days(-5).isoformat()
