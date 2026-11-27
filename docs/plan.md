@@ -126,7 +126,7 @@ All are optional. Normal use sets none of them; the end-to-end tests set them al
 
 ## Order of work
 
-### Phase 1: The skeleton and the one command
+### Phase 1: The skeleton and the one command (done)
 
 1. Root `package.json` with the workspace and all the commands; `pyproject.toml` and `.python-version`; `uv sync`.
 2. Backend: `settings.py`, `clock.py`, `db.py`, `errors.py`, `main.py` with only `GET /api/health`, and `serve.py`.
@@ -138,7 +138,7 @@ All are optional. Normal use sets none of them; the end-to-end tests set them al
 
 Done when `npm run dev` opens the app in the browser on a machine that has run nothing before, Ctrl+C stops both servers, and `npm test` passes.
 
-### Phase 2: Records and their rules (backend)
+### Phase 2: Records and their rules (backend) (done)
 
 1. `tables.py`, `schemas.py`, `stages.py`.
 2. Services and routes for organizations, contacts, deals and activities: list, get, create, update, delete, delete-check. Each request runs in one transaction from `get_conn`.
@@ -154,7 +154,7 @@ Done when `npm run dev` opens the app in the browser on a machine that has run n
 
 Done when every rule in spec 3.1 to 3.6 has a passing test.
 
-### Phase 3: Timelines, pipeline, dashboard and sample data (backend)
+### Phase 3: Timelines, pipeline, dashboard and sample data (backend) (done)
 
 1. `timelines.py` and the three timeline routes.
 2. `pipeline.py`: `GET /api/pipeline` and `POST /api/deals/{id}/move`.
@@ -173,7 +173,7 @@ Done when every rule in spec 3.1 to 3.6 has a passing test.
 
 Done when the API does everything in spec 4.3, and a fresh database loads sample data that passes every check in `test_seed.py`.
 
-### Phase 4: Frontend foundations
+### Phase 4: Frontend foundations (done)
 
 1. `api/client.ts`, `api/types.ts`, `api/queries.ts`.
 2. `lib/format.ts`, `lib/dates.ts`, `lib/stages.ts`, `lib/schemas.ts`, with their unit tests.
@@ -183,7 +183,7 @@ Done when the API does everything in spec 4.3, and a fresh database loads sample
 
 Done when the components' unit tests pass and `npm run typecheck` is clean.
 
-### Phase 5: Tables and record pages
+### Phase 5: Tables and record pages (done)
 
 1. Organizations, Contacts and Deals pages: band with title, count and main button; `DataTable` with the columns and starting sort of spec 3.7; the Contacts status filter; the Late pill in Deals.
 2. The three record pages of spec 3.8, with linked records, the stage selector on the deal page, "Log activity", and the timelines.
@@ -192,7 +192,7 @@ Done when the components' unit tests pass and `npm run typecheck` is clean.
 
 Done when success criteria 2, 3, 4 and 6 pass end to end.
 
-### Phase 6: The pipeline
+### Phase 6: The pipeline (done)
 
 1. The band: the four figures and `StageBar`.
 2. `Board`, `Column`, `DealCard` as in spec 4.7.
@@ -207,7 +207,7 @@ Done when success criteria 2, 3, 4 and 6 pass end to end.
 
 Done when success criterion 5 passes end to end, including the keyboard.
 
-### Phase 7: The dashboard
+### Phase 7: The dashboard (done)
 
 1. Band figures and the sparkline.
 2. `RevenueLine`, `Funnel`, `WonLostBars` with tooltips, styled as mockup 3.
@@ -216,7 +216,7 @@ Done when success criterion 5 passes end to end, including the keyboard.
 
 Done when success criterion 7 passes end to end.
 
-### Phase 8: Finish and check
+### Phase 8: Finish and check (done)
 
 1. Run `npm test` from a clean clone (no `node_modules`, `.venv` or `data/`), and fix anything that fails.
 2. Start the app and use Playwright to take screenshots of the dashboard and pipeline at 1280 by 800. Compare them with `mockup-3-dashboard.png` and `mockup-3-pipeline.png`, and fix what differs, except the differences spec 4.7 lists.

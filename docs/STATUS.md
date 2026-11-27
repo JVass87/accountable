@@ -1,10 +1,98 @@
 # Status
 
+## How to run
+
+Accountable runs on your own computer. You install two free programs once, Node.js and uv, and after that you start it with one command.
+
+### 1. Install Node.js (once)
+
+Accountable needs Node.js version 24 or later.
+
+- **Mac:** go to https://nodejs.org, download the installer marked "LTS", open it and follow the steps.
+- **Windows:** go to https://nodejs.org, download the Windows installer marked "LTS", open it and follow the steps. Keep the ticked options as they are.
+- **Linux:** go to https://nodejs.org/en/download, choose "Linux" and follow the steps it shows for your system.
+
+To check it worked, open a new terminal window (on Windows, "Terminal" or "PowerShell" from the Start menu; on Mac, "Terminal" from Applications, Utilities) and type `node --version`. It should show `v24` or a higher number.
+
+### 2. Install uv (once)
+
+uv runs Accountable's Python backend. It downloads the right version of Python by itself.
+
+- **Mac and Linux:** in a terminal window, paste this and press Enter:
+
+  ```
+  curl -LsSf https://astral.sh/uv/install.sh | sh
+  ```
+
+- **Windows:** in PowerShell, paste this and press Enter:
+
+  ```
+  powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+  ```
+
+Then close the terminal window and open a new one, and type `uv --version` to check it worked.
+
+### 3. Start Accountable
+
+In a terminal window, go to the `accountable` folder (for example `cd Documents/accountable`) and type:
+
+```
+npm run dev
+```
+
+The first time, this downloads everything else Accountable needs, which takes a few minutes and needs an internet connection. After that it starts in a few seconds, and works without the internet.
+
+When it's ready, it says `Accountable is running at http://localhost:5173` and opens that page in your browser. Use the latest Chrome or Edge. The first time, you'll see sample data on every screen.
+
+Leave the terminal window open while you use Accountable.
+
+### Stopping it
+
+Click the terminal window and press Ctrl+C. Your data is kept, and it's all there the next time you run `npm run dev`.
+
+If `npm run dev` says "Port 5173 is already in use", Accountable is probably still running in another terminal window. Use that one, or stop it there with Ctrl+C first.
+
+### Starting again from the sample data
+
+To replace everything with the sample data, type:
+
+```
+npm run seed
+```
+
+It asks first, because this replaces every change you've made. Type `yes` and press Enter to go ahead; anything else cancels it. It works whether or not Accountable is running. Refresh the browser afterwards.
+
+### For developers
+
+- `npm test` installs what's missing, then runs every test: the type check, the backend tests (pytest), the frontend tests (Vitest) and the end-to-end tests (Playwright, in the installed Google Chrome). The end-to-end tests start the app themselves with `npm run dev` on ports 5174 and 8001 with their own database, `data/e2e.db`, so they never touch your data and can run while the app is open. Google Chrome must be installed.
+- Your data is in `data/accountable.db`. Delete that file to start again with fresh sample data the next time the app starts.
+
 ## MVP
 
 - **Plan: done.** `docs/intent.md` is updated with the answers from the interview: required links, what deleting does, stage probabilities, close dates and contact status on Won or Lost, timelines that roll up, Won and Lost columns limited to 30 days, B2B software sample data, setup, a confirmation before reset, and supported browsers.
 - **Design: spec agreed.** `docs/spec.md` has the requirements and the design. The eight concerns from the first draft are settled, and the decisions are at the top. It's been checked against the problem and the open questions in `docs/intent.md`.
 - **Design: done.** Three mockups of the dashboard and pipeline are in `docs/mockups/`. Mockup 3, "Midnight band", is chosen for both, and `docs/spec.md` section 4.7 records the choice and what the build takes from it.
-- **Build: plan written.** `docs/plan.md` has the files that change, the order of work in eight phases, the risks and the proof. Next: question the plan, then build the MVP from it in a fresh session.
+- **Build: plan written.** `docs/plan.md` has the files that change, the order of work in eight phases, the risks and the proof.
+- **Build: done.** All eight phases of `docs/plan.md` are built, and `npm test` passes: 218 backend tests, 64 frontend tests and 46 end-to-end tests. Next: the Test stage, including the checks by hand below.
 
-Nothing is built yet, so there's nothing to run.
+### What's built
+
+- **The one command.** `npm run dev` checks Node.js and uv, installs the npm packages when they're missing or out of date, starts the backend (FastAPI on 127.0.0.1:8000) and the frontend (Vite on 127.0.0.1:5173), waits until both answer, and opens the browser. A second `npm run dev` stops with "Port 5173 is already in use. Is Accountable already running in another window?"
+- **The backend** (`backend/accountable/`) holds every rule in spec section 3: required fields and links, unique organization names, the stage-change rules in one function (`apply_stage_change`), deleting in a set order with its counts and blocks, the three timelines, the 30-day Won and Lost columns, every dashboard figure, and the sample data. Each request is one transaction.
+- **The sample data** follows mockup 3: 17 organizations in 11 industries (three with contacts but no deals), 48 contacts, 48 deals (24 open with 4 late, 16 won, 8 lost) and 202 activities, 121 of them stage changes that match each deal's history. Loaded on the 27th of a month, the dashboard shows the mockup's figures: $134,000 won this month, $1,349,500 open pipeline and a 56% win rate. The dates move with the load day, and the rules hold on any day, which `test_seed.py` checks on five load days.
+- **The frontend** (`frontend/src/`) has the five sections in the Midnight band of mockup 3: the dashboard with its four figures, sparkline, line chart, funnel, stacked bars, follow-ups and recent activity; the three tables with search, sorting, pages of 50 and the address keeping the view; the three record pages with their linked records and timelines; and the pipeline with dragging by mouse and keyboard, instant figures, and the card put back if the backend refuses.
+
+### Decisions made during the build
+
+- **Vite 8 refuses to start a second dev server for the same project**, even on another port. That would stop the end-to-end tests running while the app is open, which spec 4.1 promises. The frontend's `dev` script passes `--bypass-lock`; the preflight's port check still stops a second copy of the app with a plain message.
+- **`npm test` runs the preflight first** (without the port check), so it works from a clean clone with nothing installed.
+- **The console stays free of errors by checking first.** Chrome logs every 4xx answer as a console error, so the frontend checks what it can before it asks: required fields, duplicate organization names, and moving a main contact to another organization. Record pages read from the cached lists, so the address of a deleted record shows "doesn't exist any more" without a 404 request. The backend still enforces every rule.
+- **The pickers in forms are native selects**, not Radix Select. They're accessible and keyboard-friendly as they are, and the end-to-end tests can choose options the way a person does. Radix is used for the dialogs.
+- **Dashboard follow-ups and recent activity were built in Phase 5**, not Phase 7, so success criterion 6 passed end to end at the end of that phase.
+- **Each pipeline column scrolls by itself** once its cards no longer fit the window (spec 3.9), and the page doesn't scroll while a card is dragged. At 1280 by 800, this shows about five cards per column, where the mockup's screenshot shows the whole column.
+- **The pipeline handles the left and right arrow keys itself**, moving a picked-up card to the next column at the same height. dnd-kit's own handling measured the lifted card and could move it down a column instead.
+
+### Left over
+
+- pytest shows one warning: Starlette now asks for `httpx2` instead of `httpx` for its test client. The plan names `httpx`, so it stays until someone decides to switch.
+- **Checks by hand** (plan, Proof): follow "How to run" on a computer that has never run Accountable, in Chrome and in Edge; compare the app with mockup 3 by eye at 1280 and 1920 pixels wide; use every section as a salesperson would with the console open; run it with the network off; and stop it with Ctrl+C in a real terminal window, start it again and check the last change is still there. The end-to-end tests stop the app the way Playwright does, which frees both ports on Windows, but Ctrl+C itself hasn't been pressed in a terminal yet.

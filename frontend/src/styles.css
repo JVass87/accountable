@@ -1,0 +1,89 @@
+@import "tailwindcss";
+
+/* Only the brand's tokens (spec 4.6). Tailwind's default palette is switched off. */
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --color-page: #f0f4f5;
+  --color-panel: #ffffff;
+  --color-ink: #073b4c;
+  --color-ink-muted: #456c79;
+  --color-ink-on-dark: #cdd8db;
+  --color-ink-on-dark-dim: rgb(205 216 219 / 0.72);
+
+  --color-primary: #06d6a0;
+  --color-secondary: #ffc145;
+  --color-tertiary: #f78c6b;
+  --color-info: #118ab2;
+  --color-alert: #ef476f;
+
+  --color-primary-text: #037a5a;
+  --color-secondary-text: #8f6200;
+  --color-tertiary-text: #b04a2a;
+  --color-info-strong: #0c6f90;
+  --color-alert-strong: #c8264f;
+  --color-alert-on-dark: #f98ca6;
+
+  /* Tints and lines */
+  --color-hair: #e6ecee;
+  --color-soft: #f5f8f9;
+  --color-field: #d5dfe2;
+  --color-box: #9db4bb;
+  --color-tint-mist: #e8eef0;
+  --color-tint-info: #dceff6;
+  --color-tint-secondary: #fff2d6;
+  --color-tint-tertiary: #fee7df;
+  --color-tint-primary: #d6f7ed;
+  --color-tint-ink: #dde5e8;
+  --color-tint-alert: #fde3ea;
+  --color-stage-new: #9db4bb;
+
+  --font-sans: "Instrument Sans", system-ui, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --radius-panel: 16px;
+  --radius-card: 12px;
+  --radius-control: 10px;
+
+  --shadow-panel: 0 6px 24px rgb(7 59 76 / 0.08);
+  --shadow-lift: 0 14px 36px rgb(7 59 76 / 0.22);
+}
+
+@layer base {
+  html {
+    background: var(--color-page);
+  }
+
+  body {
+    margin: 0;
+    min-width: 1280px;
+    background: var(--color-page);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-info);
+    outline-offset: 2px;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: default;
+  }
+}
+
+@utility mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
