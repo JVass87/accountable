@@ -1,7 +1,7 @@
 import type { StageKey, StatusKey } from '../api/types'
 import { stage, statusOf } from '../lib/stages'
 
-/** A light tint with a solid dot and Midnight text, readable at 12px (spec 4.6). */
+/** A tint with a solid dot and ink text, readable at 12px: light in light mode, dark in dark mode (spec 4.6). */
 function TintPill({
   tint,
   dot,
@@ -45,7 +45,7 @@ export function StatusPill({ status }: { status: StatusKey }) {
 /** "Late", for an open deal past its close date. */
 export function LatePill() {
   return (
-    <span className="inline-flex h-[18px] items-center rounded-full bg-tint-alert px-1.5 text-[10px] font-semibold text-alert-strong">
+    <span className="inline-flex h-[18px] items-center rounded-full bg-tint-alert px-1.5 text-[10px] font-semibold text-alert-text">
       Late
     </span>
   )
@@ -65,6 +65,6 @@ export function ProbabilityPill({ stage: key, probability }: { stage: StageKey; 
 
 /** A small count, as in a panel heading: "4 overdue". */
 export function CountPill({ children, tone = 'default' }: { children: React.ReactNode; tone?: 'default' | 'alert' }) {
-  const color = tone === 'alert' ? 'bg-tint-alert text-alert-strong' : 'bg-tint-mist text-ink'
+  const color = tone === 'alert' ? 'bg-tint-alert text-alert-text' : 'bg-tint-mist text-ink'
   return <span className={`mono rounded-full px-[7px] py-px text-[11px] font-semibold ${color}`}>{children}</span>
 }

@@ -41,7 +41,7 @@ function ThisMonthColumn({ x = 0, y = 0, width = 0, height = 0 }: AreaProps) {
       width={width / 2 + MARGIN.right}
       height={height}
       rx={6}
-      fill="#06D6A0"
+      fill="var(--color-primary)"
       fillOpacity={0.1}
     />
   )
@@ -59,7 +59,7 @@ function MonthTick({ x = 0, y = 0, index, payload, last }: TickProps) {
 }
 
 /**
- * Revenue won by month: a Midnight line with a marker for each month, and this month
+ * Revenue won by month: an ink line (Midnight, or Sea Mist in dark mode) with a marker for each month, and this month
  * picked out in Sea Green on a light Sea Green column, labelled with its value (spec 4.7).
  */
 export function RevenueLine({ months }: { months: { month: string; value: number }[] }) {
@@ -106,7 +106,7 @@ export function RevenueLine({ months }: { months: { month: string; value: number
             domain={[0, ticks[ticks.length - 1]!]}
           />
           <Tooltip
-            cursor={{ stroke: '#CDD8DB', strokeWidth: 1 }}
+            cursor={{ stroke: 'var(--color-chart-cursor)', strokeWidth: 1 }}
             content={({ active, payload }) => {
               const point = payload?.[0]?.payload as Point | undefined
               if (!active || !point) return null
@@ -116,7 +116,7 @@ export function RevenueLine({ months }: { months: { month: string; value: number
           <Line
             type="monotone"
             dataKey="value"
-            stroke="#073B4C"
+            stroke="var(--color-ink)"
             strokeWidth={2}
             isAnimationActive={false}
             dot={(props: { cx?: number; cy?: number; index?: number }) => {
@@ -127,13 +127,13 @@ export function RevenueLine({ months }: { months: { month: string; value: number
                   cx={props.cx}
                   cy={props.cy}
                   r={current ? 6 : 4}
-                  fill={current ? '#06D6A0' : '#FFFFFF'}
-                  stroke="#073B4C"
+                  fill={current ? 'var(--color-primary)' : 'var(--color-panel)'}
+                  stroke="var(--color-ink)"
                   strokeWidth={2}
                 />
               )
             }}
-            activeDot={{ r: 6, fill: '#073B4C', stroke: '#FFFFFF', strokeWidth: 2 }}
+            activeDot={{ r: 6, fill: 'var(--color-ink)', stroke: 'var(--color-panel)', strokeWidth: 2 }}
           >
             <LabelList
               dataKey="value"
@@ -146,7 +146,7 @@ export function RevenueLine({ months }: { months: { month: string; value: number
                     x={x - 12}
                     y={y + 4}
                     textAnchor="end"
-                    style={{ font: '600 12px "JetBrains Mono", monospace', fill: '#073B4C' }}
+                    style={{ font: '600 12px "JetBrains Mono", monospace', fill: 'var(--color-ink)' }}
                   >
                     {usd(Number(props.value ?? 0))}
                   </text>

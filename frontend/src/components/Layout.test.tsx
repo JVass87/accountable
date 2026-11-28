@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { format } from 'date-fns'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -63,6 +63,23 @@ describe('Layout', () => {
     const today = new Date()
     const date = within(screen.getByRole('banner')).getByText(format(today, 'EEE, MMM d, yyyy'))
     expect(date).toHaveAttribute('datetime', format(today, 'yyyy-MM-dd'))
+  })
+
+  it('has the Dark mode button in the band on every page', async () => {
+    const { router } = renderApp('/', { seed })
+    for (const path of [
+      '/',
+      '/organizations',
+      '/organizations/1',
+      '/contacts',
+      '/contacts/10',
+      '/deals',
+      '/pipeline',
+      '/nowhere',
+    ]) {
+      await act(() => router.navigate(path))
+      expect(within(screen.getByRole('banner')).getByRole('button', { name: 'Dark mode' })).toBeInTheDocument()
+    }
   })
 
   it('opens an empty deal form from the band’s Add deal', async () => {

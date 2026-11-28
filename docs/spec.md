@@ -406,7 +406,7 @@ After any change, the data it affects is fetched again: tables, record pages, ti
 
 Date-only values (`YYYY-MM-DD`) are always read as local dates, never through `new Date(string)`, which would read them as UTC midnight and show the day before in the Americas.
 
-**Light and dark.** Every color is a token (4.6), defined once in `frontend/src/styles.css` with its light value, and again with its dark value under `[data-theme="dark"]` on the `<html>` element. Color values appear nowhere else: components, the stage and status colors, the charts and the messages after an action all use the tokens by name, and there are no `dark:` variants. Switching the mode changes that one attribute, so everything on screen changes together, charts included. The choice is kept in the browser's local storage under `accountable-theme`, as `light` or `dark`. A short script in `index.html` reads it and sets the attribute before the app's code loads, so the first paint is already in the right mode. The page also sets `color-scheme` to the mode, so the browser's own selects, date and time pickers and scrollbars match it. No library is added; the button's icons come from Lucide.
+**Light and dark.** Every color is a token (4.6), defined once in `frontend/src/styles.css` with its light value, and again with its dark value under `[data-theme="dark"]` on the `<html>` element. Color values appear nowhere else: components, the stage and status colors and the charts all use the tokens by name, and there are no `dark:` variants. A lint rule fails any color written into the code (4.8). The messages after an action keep Sonner's own light look in light mode, as before dark mode was added, and in dark mode `styles.css` points Sonner's color variables at `raised` and `ink`. Switching the mode changes that one attribute, so everything on screen changes together, charts included. The choice is kept in the browser's local storage under `accountable-theme`, as `light` or `dark`. A short script in `index.html` reads it and sets the attribute before the app's code loads, so the first paint is already in the right mode. The page also sets `color-scheme` to the mode, so the browser's own selects, date and time pickers and scrollbars match it. No library is added; the button's icons come from Lucide.
 
 ### 4.5 Backend
 
@@ -458,7 +458,7 @@ The brand skill decides everything here, and takes priority over general design 
 | `alert-strong` | `#C8264F` | the same | Raspberry behind white text: the Delete button, the overdue count and the connection banner (decision 2) |
 | `alert-on-dark` | `#F98CA6` | the same | Raspberry lightened for alert text on the band, such as the late count |
 
-Tints, hairlines and hover backgrounds are tokens too, with a light and a dark value each. In light mode a tint is a pale wash of its color. In dark mode it's the color at about 22% over black.
+Tints, hairlines, hover backgrounds, field outlines, the charts' grid and hover line (`chart-grid`, `chart-cursor`), the dot of a stage not yet reached (`dot-idle`) and the shadows' colors (`shadow-panel`, `shadow-lift`) are tokens too, with a light and a dark value each. `stage-lost` is the Lost stage's color and always equals `ink`. In light mode a tint is a pale wash of its color. In dark mode it's the color at about 22% over black.
 
 **Contrast in dark mode.** The rules of decision 2 hold in dark mode too. Sea Mist ink is 14.4:1 on the black panels, 11.2:1 on the page and 8.3:1 on Midnight. `ink-muted` is 8.7:1, 6.8:1 and 5.0:1. Every `-text` color is at least 5:1 on all three, and Sea Mist on a dark tint is at least 9:1. The focus ring is at least 5:1 against everything it sits on. The fills behind white text keep their light-mode shades, at about 5.5:1.
 
@@ -563,7 +563,7 @@ White column panels, lifted over the band
 `npm run check` runs `npm test`'s four checks after six more, with the same summary (`scripts/check.mjs`), and `npm run check:quick` leaves out the end-to-end tests. `npm run format` fixes the formatting.
 
 - **Formatting:** Prettier for the frontend, `e2e/`, `scripts/` and `.claude/hooks/` (no semicolons, single quotes, 120 characters), and ruff format for the backend (120 characters).
-- **Lint:** ESLint with the recommended rules of ESLint, typescript-eslint, React Hooks and jsx-a11y, failing on warnings too, and ruff check with its default rules. Both fail any function with a cyclomatic complexity over 15 (ESLint's `complexity`, ruff's C901).
+- **Lint:** ESLint with the recommended rules of ESLint, typescript-eslint, React Hooks and jsx-a11y, failing on warnings too, and ruff check with its default rules. Both fail any function with a cyclomatic complexity over 15 (ESLint's `complexity`, ruff's C901). In `frontend/src`, ESLint also fails any string or template that contains a hex, `rgb()` or `hsl()` color, so every color stays a token in `styles.css` (4.4).
 - **Types:** ty for the backend, beside tsc for the frontend.
 - **Secrets:** gitleaks over every commit on every branch, then over the files git would commit next, including changes not yet committed (`scripts/secrets.mjs`). Files git ignores, such as `.env`, stay out of that second scan; if one is ever committed, the first scan finds it. gitleaks must be installed.
 

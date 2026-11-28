@@ -160,3 +160,37 @@ It asks first, because this replaces every change you've made. Type `yes` and pr
     - **`harness`:** passed all 10 checks on Node 26 in about 3 minutes, with 46 end-to-end tests in 105 seconds.
     - **`make-it-fail`, with a fake key committed past the hook:** failed at the gitleaks scan 8 seconds after it started (`stripe-access-token` in `frontend/src/main.tsx`), and skipped every later step.
 - **The harness improves itself.** `docs/IMPROVE.md` is run at Deploy, after the review fixes and before the merge. Mistakes that happen twice become corrections in `AGENTS.md` or `docs/REVIEW.md`, a suggested change to `docs/STANDARDS.md`, or a new check. `AGENTS.md` says to follow it.
+
+## Dark mode
+
+- **Plan: done.** `docs/changes/dark-mode/intent.md` agreed.
+- **Design: done.** `docs/spec.md` has decisions 9 and 10, 3.13, the dark column in 4.6, and how the two modes are built in 4.4.
+- **Build: done.** All six phases of `docs/changes/dark-mode/plan.md` are built.
+
+### What's built
+
+- **The button.** A square "Dark mode" button in the band on every page, between today's date and "Add deal", with a moon in light mode and a sun in dark mode, and `aria-pressed` while dark mode is on (`components/DarkModeButton.tsx`). Each click switches the whole page at once and stores the choice in local storage under `accountable-theme` (`lib/theme.ts`).
+- **No flash of light mode.** A short script in `frontend/index.html` reads the choice and sets `data-theme="dark"` and `color-scheme: dark` on `<html>` before the app's code or styles load. A browser that refuses local storage opens in light mode, and the button still works until the page closes.
+- **Every color is a token.** The colors that were written into the code (stage and status colors, the charts, the timeline's icons, the late dates, the dialogs' veil) now use the tokens in `styles.css`. New tokens: `raised`, `scrim`, `band`, `ink-on-bright`, `focus`, `info-text`, `alert-text`, `stage-lost`, `chart-grid`, `chart-cursor`, `dot-idle`, `shadow-panel` and `shadow-lift`. A `:root[data-theme='dark']` block gives each its dark value.
+- **A lint rule keeps it that way.** ESLint fails any string or template in `frontend/src` that contains a hex, `rgb()` or `hsl()` color. It was checked against hex, `rgb()`, `hsla()` in a template, a JSX attribute and a Tailwind arbitrary value, all caught, while `var(--color-ink)`, `black` and `#root` pass.
+
+### Decisions made during the build
+
+- **The shadows' colors are tokens.** Tailwind copies a shadow's color into each `shadow-*` class, so a dark value for `--shadow-panel` would never reach the page. The colors are `--color-shadow-panel` and `--color-shadow-lift`, which the classes refer to.
+- **Messages after an action change only in dark mode.** Pointing Sonner's variables at `raised` and `ink` in both modes would have turned light mode's message text from Sonner's near-black to Midnight, and light mode had to stay as it was. So the override applies under `data-theme="dark"` only. Spec 4.4 says so.
+- **The baseline was taken twice.** The first light-mode baseline was taken on Nov 28 and matched after Phase 1. The day changed before Phase 6, so the baseline was taken again from the code before this change (a temporary git worktree of the plan's commit), as the plan's Risks allow.
+- **The Phase 6 comparison hides only the button**, with `display: none`, instead of the whole corner of the band. The date and "Add deal" then sit where they did before, so the whole page, corner included, is compared.
+
+### Proof
+
+- **`npm run check`, run at 00:04:** 9 of 10 checks passed: formatting, lint with the new rule, types, secrets, pytest (218 tests) and Playwright (51 tests, 5 of them new). Vitest failed one existing test, the dashboard's "lists recent activity, each with what it's on and how long ago". It expects an activity from 2 hours ago to read "2 hr ago", but between midnight and 2 AM that activity falls on yesterday, and the app rightly shows "Yesterday". It passed in every run before midnight. With the clock set to 3 PM the same day, all 360 Vitest tests pass with 99.2% statements, 96.3% branches, 99.2% functions and 99.6% lines covered. The test now sets its own clock to an afternoon, so it passes at any hour. It's the one existing test this change touches, and nothing about colors. After that fix, at 00:16, `npm run check` passed all 10 checks: 218 pytest, 360 Vitest and 51 Playwright tests.
+- **Light mode is unchanged.** At 1280 by 800, with fresh sample data, full-page screenshots of the dashboard, the three tables, one record page of each kind, the pipeline and the deal form in a dialog match the code before this change with zero pixels different, with the dark mode button taken out. With the button showing, the dashboard differs by 382 pixels, so the comparison does catch a change. Clock times in timelines are masked, because they follow the minute the data was loaded.
+- **Dark mode by eye**, at 1280 and 1920 wide: every section and record page, the deal, activity and delete dialogs with errors and focus, a message after an action, the connection banner, the three charts' tooltips, a card being dragged and a keyboard move, focus rings, hover on rows and icon buttons, and the follow-up checkboxes. Fields report `color-scheme: dark`, so Chrome draws its own selects, date pickers and checkboxes dark. Nothing stayed light, and no value needed changing after the first pass.
+- **Contrast in dark mode**, calculated: Sea Mist ink 14.44:1 on the panels, 11.24:1 on the page and 8.30:1 on Midnight; `ink-muted` 8.72, 6.78 and 5.01; every `-text` color at least 5.10 on all three; Sea Mist on each dark tint at least 9.16; the focus ring at least 5.10 against everything it sits on. These match spec 4.6.
+- **Tests.** `theme.test.ts` (8 tests), `DarkModeButton.test.tsx` (5) and one more in `Layout.test.tsx`. `e2e/dark-mode.spec.ts` (5): light by default and both ways, remembered after a reload, in another section and after the test reset, opens dark from `index.html` alone with the app's code blocked, ignores the device's setting, and works with local storage refused. With the storage key in `index.html` changed, the two tests that depend on it fail.
+- **Screenshots** of the dashboard and the pipeline in both modes are in `docs/changes/dark-mode/`.
+
+### Left over
+
+- **Checks by hand in a real browser.** The pass by eye was done on Playwright screenshots in Chrome. The browser's own pickers, once opened, are drawn by the operating system and can't be screenshotted, so open a select and a date picker in dark mode by hand, and try it in Edge.
+- New and Lost are two greys 1.5:1 apart in dark mode, and the black panels sit 1.3:1 from the page, as the spec accepts. Neither caused trouble in the screenshots.

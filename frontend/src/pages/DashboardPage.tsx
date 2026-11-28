@@ -68,7 +68,7 @@ function FollowUpRow({ activity, group, today, last }: FollowUpRowProps) {
         <OnWhat activity={activity} />
       </div>
       <span
-        className={`mono mt-0.5 shrink-0 text-[11px] whitespace-nowrap ${group === 'overdue' ? 'font-semibold text-alert-strong' : 'text-ink-muted'}`}
+        className={`mono mt-0.5 shrink-0 text-[11px] whitespace-nowrap ${group === 'overdue' ? 'font-semibold text-alert-text' : 'text-ink-muted'}`}
       >
         {when}
       </span>
@@ -232,7 +232,7 @@ function Legend() {
         Won
       </span>
       <span className="inline-flex items-center gap-1.5">
-        <i className="inline-block size-2.5 rounded-[3px] bg-ink" aria-hidden="true" />
+        <i className="inline-block size-2.5 rounded-[3px] bg-stage-lost" aria-hidden="true" />
         Lost
       </span>
     </div>

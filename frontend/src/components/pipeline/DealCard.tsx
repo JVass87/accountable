@@ -9,7 +9,7 @@ import { LatePill, ProbabilityPill } from '../Pill'
 export function DealCard({ deal, lifted = false }: { deal: Deal; lifted?: boolean }) {
   return (
     <div
-      className={`bg-panel px-0.5 py-2.5 ${lifted ? 'cursor-grabbing rounded-card shadow-lift ring-1 ring-hair' : ''}`}
+      className={`px-0.5 py-2.5 ${lifted ? 'cursor-grabbing rounded-card bg-raised shadow-lift ring-1 ring-hair' : 'bg-panel'}`}
     >
       <div className="flex justify-between gap-2">
         <span className="min-w-0 text-[13px] leading-[1.3] font-semibold">{deal.name}</span>
@@ -29,7 +29,7 @@ export function DealCard({ deal, lifted = false }: { deal: Deal; lifted?: boolea
         <span className="mono text-[13px] font-medium">{usd(deal.value_usd)}</span>
         <ProbabilityPill stage={deal.stage} probability={deal.probability} />
         <span
-          className={`mono ml-auto text-[11px] whitespace-nowrap ${deal.is_late ? 'font-semibold text-alert-strong' : 'text-ink-muted'}`}
+          className={`mono ml-auto text-[11px] whitespace-nowrap ${deal.is_late ? 'font-semibold text-alert-text' : 'text-ink-muted'}`}
         >
           {formatShortDay(deal.close_date)}
         </span>
@@ -73,7 +73,7 @@ export function SortableDealCard({ deal }: { deal: Deal }) {
           listeners?.onKeyDown?.(event)
           if (event.key === 'Enter' && !event.defaultPrevented) open()
         }}
-        className={`cursor-grab rounded-[8px] outline-offset-0 focus-visible:outline-2 focus-visible:outline-info ${isDragging ? 'invisible' : ''}`}
+        className={`cursor-grab rounded-[8px] outline-offset-0 focus-visible:outline-2 focus-visible:outline-focus ${isDragging ? 'invisible' : ''}`}
       >
         <DealCard deal={deal} />
       </div>

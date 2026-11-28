@@ -111,7 +111,7 @@ function StatusFilter({ contacts }: { contacts: Contact[] }) {
               )
             }
             className={`flex h-8 items-center gap-1.5 rounded-[8px] px-3 text-[13px] font-medium ${
-              active ? 'bg-white text-ink shadow-panel' : 'text-ink-muted hover:text-ink'
+              active ? 'bg-panel text-ink shadow-panel' : 'text-ink-muted hover:text-ink'
             }`}
           >
             {f.name}

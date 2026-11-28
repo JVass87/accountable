@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
 
-/** Fades the foot of a list that scrolls, as mockup 3 does, so a cut-off row reads as "more below". */
-export const FADE_BELOW = { maskImage: 'linear-gradient(to bottom, #000 calc(100% - 40px), transparent)' }
+/**
+ * Fades the foot of a list that scrolls, as mockup 3 does, so a cut-off row reads as "more below".
+ * A mask only uses its colors' opacity, so black here isn't a color on screen.
+ */
+export const FADE_BELOW = { maskImage: 'linear-gradient(to bottom, black calc(100% - 40px), transparent)' }
 
 /**
  * Whether a scrolling element has more below what's showing. Returns a ref callback for

@@ -152,7 +152,7 @@ export function DataTable<T extends RowData & { id: number }>({
             value={query}
             onChange={(event) => update({ q: event.target.value, page: null })}
             placeholder={searchLabel}
-            className="h-10 w-full rounded-control bg-white pr-3 pl-9 text-[14px] ring-1 ring-field ring-inset placeholder:text-ink-muted focus:ring-2 focus:ring-info focus:outline-none"
+            className="h-10 w-full rounded-control bg-panel pr-3 pl-9 text-[14px] ring-1 ring-field ring-inset placeholder:text-ink-muted focus:ring-2 focus:ring-focus focus:outline-none"
           />
         </label>
         {toolbar}

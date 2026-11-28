@@ -61,7 +61,7 @@ function StageSelector({ deal }: { deal: Deal }) {
               ) : (
                 <span
                   className="size-[7px] rounded-full"
-                  style={{ backgroundColor: passed ? s.color : '#C2D0D4' }}
+                  style={{ backgroundColor: passed ? s.color : 'var(--color-dot-idle)' }}
                   aria-hidden="true"
                 />
               )}
@@ -161,7 +161,7 @@ export function DealPage() {
                   label: 'Close date',
                   value: (
                     <span className="inline-flex items-center gap-2">
-                      <span className={`mono ${deal.is_late ? 'font-semibold text-alert-strong' : ''}`}>
+                      <span className={`mono ${deal.is_late ? 'font-semibold text-alert-text' : ''}`}>
                         {formatDay(deal.close_date)}
                       </span>
                       {deal.is_late && <LatePill />}

@@ -11,12 +11,12 @@ export function Sparkline({ values, width = 150, height = 40 }: { values: number
         <Line
           type="monotone"
           dataKey="value"
-          stroke="#06D6A0"
+          stroke="var(--color-primary)"
           strokeWidth={2}
           isAnimationActive={false}
           dot={(props: { cx?: number; cy?: number; index?: number }) =>
             props.index === last ? (
-              <circle key="last" cx={props.cx} cy={props.cy} r={3.5} fill="#06D6A0" />
+              <circle key="last" cx={props.cx} cy={props.cy} r={3.5} fill="var(--color-primary)" />
             ) : (
               <g key={`dot-${props.index}`} />
             )

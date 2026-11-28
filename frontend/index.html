@@ -3,6 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      // Opens the page in the mode chosen last time, before the app's code and styles load, so dark mode
+      // never flashes light first (spec 3.13). The key is THEME_KEY in src/lib/theme.ts.
+      try {
+        if (localStorage.getItem('accountable-theme') === 'dark') {
+          document.documentElement.dataset.theme = 'dark'
+          document.documentElement.style.colorScheme = 'dark'
+        }
+      } catch {
+        // A browser that refuses local storage opens in light mode.
+      }
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Accountable</title>
   </head>

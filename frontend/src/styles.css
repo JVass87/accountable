@@ -1,6 +1,9 @@
 @import 'tailwindcss';
 
-/* Only the brand's tokens (spec 4.6). Tailwind's default palette is switched off. */
+/*
+ * Only the brand's tokens (spec 4.6), with their light values. Tailwind's default palette is switched off.
+ * Keep this `@theme`, not `@theme inline`, so the classes refer to the variables and the dark block below can change them.
+ */
 @theme {
   --color-*: initial;
   --color-white: #ffffff;
@@ -9,10 +12,17 @@
 
   --color-page: #f0f4f5;
   --color-panel: #ffffff;
+  /* What floats over the page: dialogs, chart tooltips, messages, the card being dragged. */
+  --color-raised: #ffffff;
+  --color-scrim: rgb(7 59 76 / 0.45);
+  --color-band: #073b4c;
   --color-ink: #073b4c;
   --color-ink-muted: #456c79;
   --color-ink-on-dark: #cdd8db;
   --color-ink-on-dark-dim: rgb(205 216 219 / 0.72);
+  /* Text on Sea Green, Marigold and Coral: Midnight in both modes. */
+  --color-ink-on-bright: #073b4c;
+  --color-focus: #118ab2;
 
   --color-primary: #06d6a0;
   --color-secondary: #ffc145;
@@ -23,6 +33,8 @@
   --color-primary-text: #037a5a;
   --color-secondary-text: #8f6200;
   --color-tertiary-text: #b04a2a;
+  --color-info-text: #0c6f90;
+  --color-alert-text: #c8264f;
   --color-info-strong: #0c6f90;
   --color-alert-strong: #c8264f;
   --color-alert-on-dark: #f98ca6;
@@ -40,6 +52,12 @@
   --color-tint-ink: #dde5e8;
   --color-tint-alert: #fde3ea;
   --color-stage-new: #9db4bb;
+  /* Lost is the ink: Midnight in light mode, Sea Mist in dark mode (decision 9). */
+  --color-stage-lost: var(--color-ink);
+  --color-chart-grid: #e8eef0;
+  --color-chart-cursor: #cdd8db;
+  /* A stage not yet reached, on the deal's stage selector. */
+  --color-dot-idle: #c2d0d4;
 
   --font-sans: 'Instrument Sans', system-ui, sans-serif;
   --font-serif: 'Instrument Serif', Georgia, serif;
@@ -49,8 +67,64 @@
   --radius-card: 12px;
   --radius-control: 10px;
 
-  --shadow-panel: 0 6px 24px rgb(7 59 76 / 0.08);
-  --shadow-lift: 0 14px 36px rgb(7 59 76 / 0.22);
+  /* Tailwind copies a shadow's own color into each class, so the colors are tokens of their own. */
+  --color-shadow-panel: rgb(7 59 76 / 0.08);
+  --color-shadow-lift: rgb(7 59 76 / 0.22);
+  --shadow-panel: 0 6px 24px var(--color-shadow-panel);
+  --shadow-lift: 0 14px 36px var(--color-shadow-lift);
+}
+
+:root {
+  color-scheme: light;
+}
+
+/*
+ * Dark mode (spec 3.13, decision 9): the same tokens with their dark values, switched on by
+ * `data-theme="dark"` on <html>. Tokens not named here, such as the stage colors and the band, are the same in both modes.
+ */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-page: #04232e;
+  --color-panel: #000000;
+  --color-raised: #073b4c;
+  --color-scrim: rgb(0 0 0 / 0.6);
+  --color-ink: #cdd8db;
+  --color-ink-muted: #93abb3;
+  --color-focus: #64b3cd;
+
+  --color-primary-text: #51e2bd;
+  --color-secondary-text: #ffd47d;
+  --color-tertiary-text: #f9af97;
+  --color-info-text: #64b3cd;
+  --color-alert-text: #f98ca6;
+
+  /* Hairlines, hover backgrounds and field outlines, quiet on black. */
+  --color-hair: #1a272c;
+  --color-soft: #0f2028;
+  --color-field: #4a6570;
+  /* Each tint is its color at 22% over black. */
+  --color-tint-mist: #232829;
+  --color-tint-info: #041e27;
+  --color-tint-secondary: #382a0f;
+  --color-tint-tertiary: #361f18;
+  --color-tint-primary: #012f23;
+  --color-tint-ink: #2d3030;
+  --color-tint-alert: #351018;
+
+  --color-chart-grid: #16252b;
+  --color-chart-cursor: #3a525b;
+  --color-dot-idle: #3e5862;
+
+  --color-shadow-panel: rgb(0 0 0 / 0.35);
+  --color-shadow-lift: rgb(0 0 0 / 0.55);
+}
+
+/* Sonner's messages, which have a light theme of their own. Unlayered, so it wins over Sonner's styles. */
+:root[data-theme='dark'] [data-sonner-toaster] {
+  --normal-bg: var(--color-raised);
+  --normal-border: var(--color-raised);
+  --normal-text: var(--color-ink);
 }
 
 @layer base {
@@ -70,7 +144,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-info);
+    outline: 2px solid var(--color-focus);
     outline-offset: 2px;
   }
 

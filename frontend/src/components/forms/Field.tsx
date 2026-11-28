@@ -11,7 +11,7 @@ import { ApiError, errorMessage } from '../../api/client'
 import { Button } from '../Button'
 
 const control =
-  'w-full rounded-control bg-white px-3 text-[14px] text-ink ring-1 ring-field ring-inset placeholder:text-ink-muted/70 focus:ring-2 focus:ring-info focus:outline-none disabled:bg-soft disabled:text-ink-muted aria-[invalid=true]:ring-alert-strong'
+  'w-full rounded-control bg-panel px-3 text-[14px] text-ink ring-1 ring-field ring-inset placeholder:text-ink-muted/70 focus:ring-2 focus:ring-focus focus:outline-none disabled:bg-soft disabled:text-ink-muted aria-[invalid=true]:ring-alert-strong'
 
 type FieldProps = {
   label: string
@@ -32,7 +32,7 @@ export function Field({ label, error, hint, children }: FieldProps) {
       {children({ id, 'aria-invalid': Boolean(error), 'aria-describedby': error ? errorId : undefined })}
       {hint && !error && <p className="m-0 mt-1 text-[12px] text-ink-muted">{hint}</p>}
       {error && (
-        <p id={errorId} className="m-0 mt-1 text-[12px] font-medium text-alert-strong">
+        <p id={errorId} className="m-0 mt-1 text-[12px] font-medium text-alert-text">
           {error}
         </p>
       )}

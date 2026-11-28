@@ -5,6 +5,7 @@ import { NavLink } from 'react-router'
 import { useDashboard } from '../api/queries'
 import { buttonClass } from './Button'
 import { ConnectionBanner } from './ConnectionBanner'
+import { DarkModeButton } from './DarkModeButton'
 import { DealForm } from './forms/DealForm'
 
 const sections = [
@@ -42,7 +43,7 @@ function Nav() {
         aria-label="Accountable, go to the dashboard"
       >
         <span
-          className="grid size-8 place-items-center rounded-control bg-primary text-[17px] font-bold text-ink"
+          className="grid size-8 place-items-center rounded-control bg-primary text-[17px] font-bold text-ink-on-bright"
           aria-hidden="true"
         >
           A
@@ -81,6 +82,7 @@ function Nav() {
         <time className="mono text-[12px] text-ink-on-dark-dim" dateTime={format(new Date(), 'yyyy-MM-dd')}>
           {format(new Date(), 'EEE, MMM d, yyyy')}
         </time>
+        <DarkModeButton />
         <button type="button" className={buttonClass('primary')} onClick={() => setAdding(true)}>
           <Plus size={16} aria-hidden="true" />
           Add deal
@@ -119,7 +121,7 @@ export function Layout({ title, accent, figures, action, board = false, children
   return (
     <div className="min-h-screen bg-page pb-7">
       <ConnectionBanner />
-      <header className="bg-ink px-6 text-ink-on-dark" data-testid="band">
+      <header className="bg-band px-6 text-ink-on-dark" data-testid="band">
         <div className="mx-auto max-w-[1440px]">
           <Nav />
           <div className="flex items-baseline gap-3.5 pt-[22px]">

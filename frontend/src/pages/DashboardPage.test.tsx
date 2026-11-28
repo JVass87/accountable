@@ -149,6 +149,7 @@ const pointAt = (name: RegExp, clientX: number, clientY: number) =>
 afterEach(() => {
   toast.dismiss()
   vi.unstubAllGlobals()
+  vi.useRealTimers()
 })
 
 // ---------- Tests ----------
@@ -355,6 +356,8 @@ describe('DashboardPage', () => {
   })
 
   it('lists recent activity, each with what it’s on and how long ago', async () => {
+    // An afternoon, so 2 hours ago is still today: just after midnight it would read "Yesterday".
+    vi.setSystemTime(new Date(2026, 10, 27, 15, 0))
     await showDashboard(
       dashboard({
         recent_activity: [

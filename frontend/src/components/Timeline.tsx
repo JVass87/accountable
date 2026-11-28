@@ -12,10 +12,15 @@ import { type DeleteTarget, DeleteDialog } from './DeleteDialog'
 import { ActivityForm } from './forms/ActivityForm'
 
 export const KIND_LOOK: Record<ActivityKind, { name: string; icon: typeof Phone; tint: string; ink: string }> = {
-  call: { name: 'Call', icon: Phone, tint: '#DCEFF6', ink: '#0C6F90' },
-  email: { name: 'Email', icon: Mail, tint: '#FFF2D6', ink: '#8F6200' },
-  note: { name: 'Note', icon: FileText, tint: '#E8EEF0', ink: '#073B4C' },
-  stage_change: { name: 'Stage change', icon: ArrowRight, tint: '#D6F7ED', ink: '#037A5A' },
+  call: { name: 'Call', icon: Phone, tint: 'var(--color-tint-info)', ink: 'var(--color-info-text)' },
+  email: { name: 'Email', icon: Mail, tint: 'var(--color-tint-secondary)', ink: 'var(--color-secondary-text)' },
+  note: { name: 'Note', icon: FileText, tint: 'var(--color-tint-mist)', ink: 'var(--color-ink)' },
+  stage_change: {
+    name: 'Stage change',
+    icon: ArrowRight,
+    tint: 'var(--color-tint-primary)',
+    ink: 'var(--color-primary-text)',
+  },
 }
 
 export function KindIcon({ kind, size = 26 }: { kind: ActivityKind; size?: number }) {
@@ -137,7 +142,7 @@ export function Timeline({
                         <span
                           className={`mono text-[11px] font-semibold ${
                             followUp.overdue
-                              ? 'text-alert-strong'
+                              ? 'text-alert-text'
                               : entry.follow_up_done
                                 ? 'text-primary-text'
                                 : 'text-ink-muted'

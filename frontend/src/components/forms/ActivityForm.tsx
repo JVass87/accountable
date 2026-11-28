@@ -111,10 +111,10 @@ function ActivityFields({ activity, on, save, onSaved }: ActivityFieldsProps) {
           {KINDS.map(({ key, name, icon: Icon }) => (
             <label
               key={key}
-              className={`flex h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-control text-[14px] font-medium ring-1 ring-inset has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-info ${
+              className={`flex h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-control text-[14px] font-medium ring-1 ring-inset has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-focus ${
                 kind === key
                   ? 'bg-tint-primary text-ink ring-primary'
-                  : 'bg-white text-ink-muted ring-field hover:text-ink'
+                  : 'bg-panel text-ink-muted ring-field hover:text-ink'
               }`}
             >
               <input type="radio" value={key} className="sr-only" {...register('kind')} />
@@ -124,7 +124,7 @@ function ActivityFields({ activity, on, save, onSaved }: ActivityFieldsProps) {
           ))}
         </div>
         {formState.errors.kind && (
-          <p className="m-0 mt-1 text-[12px] font-medium text-alert-strong">{formState.errors.kind.message}</p>
+          <p className="m-0 mt-1 text-[12px] font-medium text-alert-text">{formState.errors.kind.message}</p>
         )}
       </fieldset>
 

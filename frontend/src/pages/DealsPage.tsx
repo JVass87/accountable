@@ -24,7 +24,7 @@ const SEARCH = ['name', 'organization', 'contact']
 export function CloseDate({ deal }: { deal: Deal }) {
   return (
     <span className="inline-flex items-center gap-2 whitespace-nowrap">
-      <span className={`mono text-[13px] ${deal.is_late ? 'font-semibold text-alert-strong' : ''}`}>
+      <span className={`mono text-[13px] ${deal.is_late ? 'font-semibold text-alert-text' : ''}`}>
         {formatDay(deal.close_date)}
       </span>
       {deal.is_late && <LatePill />}

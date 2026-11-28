@@ -6,7 +6,7 @@ type Point = { label: string; full: string; won: number; lost: number }
 
 type ShapeProps = { x?: number; y?: number; width?: number; height?: number; payload?: Point; fill?: string }
 
-/** Deals won and lost each month: stacked, Won in Sea Green under Lost in Midnight, 2px apart (spec 4.7). */
+/** Deals won and lost each month: stacked, Won in Sea Green under Lost (Midnight, or Sea Mist in dark mode), 2px apart (spec 4.7). */
 export function WonLostBars({ months }: { months: { month: string; won: number; lost: number }[] }) {
   const data: Point[] = months.map((m) => ({
     label: monthName(m.month, 'initial'),
@@ -34,7 +34,7 @@ export function WonLostBars({ months }: { months: { month: string; won: number; 
           />
           <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={AXIS_TICK} width={20} />
           <Tooltip
-            cursor={{ fill: '#F5F8F9' }}
+            cursor={{ fill: 'var(--color-soft)' }}
             content={({ active, payload }) => {
               const point = payload?.[0]?.payload as Point | undefined
               if (!active || !point) return null
@@ -48,7 +48,7 @@ export function WonLostBars({ months }: { months: { month: string; won: number; 
           <Bar
             dataKey="won"
             stackId="closed"
-            fill="#06D6A0"
+            fill="var(--color-primary)"
             barSize={14}
             isAnimationActive={false}
             shape={(props: ShapeProps) => <Rectangle {...props} radius={props.payload?.lost ? 0 : [4, 4, 0, 0]} />}
@@ -56,7 +56,7 @@ export function WonLostBars({ months }: { months: { month: string; won: number; 
           <Bar
             dataKey="lost"
             stackId="closed"
-            fill="#073B4C"
+            fill="var(--color-stage-lost)"
             barSize={14}
             isAnimationActive={false}
             shape={(props: ShapeProps) => {
