@@ -65,6 +65,7 @@ It asks first, because this replaces every change you've made. Type `yes` and pr
 ### For developers
 
 - `npm run check` runs every check before a change is done: formatting (Prettier, ruff format), lint and complexity (ESLint, ruff check), types (tsc, ty), secrets (gitleaks), then everything `npm test` runs, with at least 80% unit test coverage. It carries on after a failure, prints a summary and exits with 1 if any check failed. `npm run check:quick` leaves out the end-to-end tests, and `npm run format` fixes the formatting. It needs gitleaks: on Windows `winget install Gitleaks.Gitleaks`, on Mac `brew install gitleaks`, on Linux download it from https://github.com/gitleaks/gitleaks/releases. Then open a new terminal window.
+- `git commit` runs a pre-commit hook, which `npm install` installs: it formats the staged files, then checks lint, types and secrets, in about 5 seconds. It needs gitleaks too.
 - `npm test` installs what's missing, then runs every check: the type check, the backend tests (pytest), the frontend tests (Vitest) and the end-to-end tests (Playwright, in the installed Google Chrome). It runs all four even when one fails, prints a summary, and exits with 1 if any failed. `npm run typecheck`, `npm run test:backend`, `npm run test:frontend` and `npm run test:e2e` run one at a time. The end-to-end tests start the app themselves with `npm run dev` on ports 5174 and 8001 with their own database, `data/e2e.db`, so they never touch your data and can run while the app is open. Google Chrome must be installed.
 - Your data is in `data/accountable.db`. Delete that file to start again with fresh sample data the next time the app starts.
 
@@ -127,3 +128,18 @@ It asks first, because this replaces every change you've made. Type `yes` and pr
   - **Versions.** ESLint stays on 9, because jsx-a11y doesn't support 10 yet. typescript-eslint can't read TypeScript 7, so the repo root has TypeScript 6.0 for ESLint alone, and `tsc` in `frontend/` stays on 7.
   - **Line endings.** On Windows, git checks files out with CRLF, so Prettier keeps each file's line endings (`endOfLine: auto`).
   - **Left over:** after deleting from a record page, "doesn't exist any more" shows for a moment before the table appears, because React Router changes the page inside a transition. It's left as it is.
+- **Hooks give feedback in the loop.**
+  - **Pre-commit (lefthook 2.2.2, `lefthook.yml`).** `npm install` installs it, through lefthook's own install step and the `prepare` script. It formats the staged files (Prettier, ruff format) and stages the result, then runs ESLint and ruff check on the staged files, tsc and ty on the whole project, and gitleaks on the staged changes (`scripts/secrets.mjs --staged`). No tests, so a commit takes about 5 seconds. lefthook is pinned to 2.2.2 because the two newer releases came out only days before.
+  - **Claude Code (`.claude/settings.json`, `.claude/hooks/`).** A Stop hook runs `npm run check:quick` when Claude finishes a turn, about 2 minutes. If it fails, Claude gets the output of the failed checks and the summary, and keeps working. On the next stop Claude Code sets `stop_hook_active`, and the hook lets it stop without running again. A PreToolUse hook refuses edits to `.env` and `.env.*` other than `.env.example`, through Write, Edit, MultiEdit and NotebookEdit, and any Bash or PowerShell command that names one. A script that Claude writes and then runs could still change the file, so the hook is a guard rail rather than a wall.
+  - **Proof, pre-commit.** Real commits in a scratch clone:
+    - The whole change committed.
+    - Badly formatted TypeScript and Python were committed formatted.
+    - For a file only partly staged, only the staged part was formatted and committed, and the rest stayed unstaged.
+    - A commit was blocked by each of these: a lint error, a function with a complexity of 17, a tsc error, a ty error, a ruff error, a GitHub token, and gitleaks missing (with its install message).
+    - A docs commit went through while an unformatted, lint-failing file sat unstaged.
+    - `--no-verify` skipped the hook.
+    - tsc and ty check the whole project as it is on disk, so a type error in a file you aren't committing still blocks the commit.
+  - **Proof, Claude Code.**
+    - **The `.env` hook.** Fed the JSON Claude Code sends, it decided 24 cases correctly (`.env`, `.env.local` and `.ENV` through each file tool and through Bash and PowerShell; `.env.example`, `.envrc` and ordinary commands let through). In a live session it refused a Write, a Bash redirect and a PowerShell `Set-Content` to scratch `.env` files, and created nothing.
+    - **The Stop hook.** With failures planted, it blocked and handed back only the failed checks. A headless `claude -p` session with a planted Prettier failure showed the real loop: the session said "ready", the hook blocked it with the failure, the session replied, and the hook let it stop two seconds later without rerunning.
+  - **Seen once:** in one `npm run check:quick` run, two Vitest tests (the dashboard's empty follow-ups, and a card dropped where it started) timed out at 5 seconds. Both normally take about 150 ms, and they passed on every rerun, so the machine probably stalled for a moment.

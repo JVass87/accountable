@@ -25,3 +25,10 @@ Update `docs/STATUS.md` when you finish a piece of work
   - The end-to-end tests start their own copy of the app on ports 5174 and 8001 with `data/e2e.db`, so they can run while the app is open. They need Google Chrome installed
   - A test left focused with `.only` fails the run, because it would skip every other test
 - `npm run seed`: resets the data to the sample data, after asking for `yes` (`npm run seed -- --yes` skips the question)
+
+## Hooks
+
+- **Pre-commit (lefthook, `lefthook.yml`), which `npm install` installs:** each `git commit` formats the staged files (Prettier, ruff format) and stages the result, then runs ESLint and ruff check on the staged files, tsc and ty on the whole project, and gitleaks on the staged changes. It leaves out the tests to stay quick. If it fails, fix what it found; don't skip it with `--no-verify`
+- **Claude Code (`.claude/settings.json`, scripts in `.claude/hooks/`):**
+  - When Claude finishes a turn, `npm run check:quick` runs. If it fails, Claude gets the failures and keeps working, once: the next time it finishes, it stops whatever the result
+  - Edits to `.env` and `.env.local` and the like (not `.env.example`) are refused, and so is any shell command that names one. Tell the user what to change, and they edit it themselves

@@ -2,6 +2,7 @@
 // files git would commit next. Files git ignores, such as .env, stay out of the second scan, and if
 // one is ever committed the first scan finds it. gitleaks can't skip ignored files by itself, so the
 // second scan reads a copy of the files that aren't ignored.
+// With --staged, the pre-commit hook's check: only the changes staged for this commit.
 import { spawnSync } from 'node:child_process'
 import { cpSync, existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -41,6 +42,11 @@ function scanWorkingTree() {
   } finally {
     rmSync(copy, { recursive: true, force: true })
   }
+}
+
+if (process.argv.includes('--staged')) {
+  console.log('The changes staged for this commit:')
+  process.exit(gitleaks(['git', '--pre-commit', '--staged'], root) ? 0 : 1)
 }
 
 console.log('Every commit on every branch:')

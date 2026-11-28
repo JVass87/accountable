@@ -1,0 +1,34 @@
+# Git hooks. `npm install` installs them into .git/hooks (lefthook's own install step and the
+# `prepare` script). `git commit --no-verify` skips them, so `npm run check` still runs everything.
+pre-commit:
+  piped: true # formats first, then checks the formatted files, and stops if formatting fails
+  jobs:
+    - name: format
+      group:
+        parallel: true
+        jobs:
+          # .prettierignore keeps Prettier to the frontend, e2e/ and scripts/, as in `npm run check`.
+          - name: prettier
+            run: npx prettier --write --ignore-unknown --no-error-on-unmatched-pattern {staged_files}
+            stage_fixed: true
+          - name: ruff format
+            glob: '*.py'
+            run: uv run ruff format --force-exclude {staged_files}
+            stage_fixed: true
+    # The tests are left out to keep commits quick. `npm run check` runs them.
+    - name: check
+      group:
+        parallel: true
+        jobs:
+          - name: eslint
+            glob: '*.{js,mjs,cjs,jsx,ts,tsx}'
+            run: npx eslint --max-warnings 0 --no-warn-ignored {staged_files}
+          - name: ruff check
+            glob: '*.py'
+            run: uv run ruff check --force-exclude {staged_files}
+          - name: tsc
+            run: npm run typecheck
+          - name: ty
+            run: uv run ty check
+          - name: gitleaks
+            run: node scripts/secrets.mjs --staged

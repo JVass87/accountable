@@ -8,6 +8,7 @@
     "frontend"
   ],
   "scripts": {
+    "prepare": "lefthook install",
     "predev": "node scripts/preflight.mjs",
     "dev": "concurrently --kill-others-on-fail --names api,web,open --prefix-colors cyan,green,gray \"uv run accountable-serve\" \"npm run dev --workspace frontend\" \"node scripts/open-when-ready.mjs\"",
     "seed": "uv run accountable-seed",
@@ -32,6 +33,7 @@
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.14.0",
+    "lefthook": "2.2.2",
     "open": "^11.0.4",
     "prettier": "^3.10.1",
     "typescript": "~6.0",

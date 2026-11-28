@@ -4,6 +4,9 @@
 !/frontend/
 !/e2e/
 !/scripts/
+!/.claude/
+/.claude/*
+!/.claude/hooks/
 !/eslint.config.js
 !/playwright.config.ts
 /frontend/coverage/
