@@ -13,7 +13,8 @@ export default defineConfig({
   forbidOnly: true, // a stray test.only would quietly skip every other test
   timeout: 30_000,
   expect: { timeout: 7_000 },
-  reporter: [['list']],
+  // On CI, an HTML report too, which the workflow uploads when a check fails.
+  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : [['list']],
   use: {
     baseURL: `http://127.0.0.1:${WEB_PORT}`,
     channel: 'chrome',

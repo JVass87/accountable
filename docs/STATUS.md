@@ -66,6 +66,7 @@ It asks first, because this replaces every change you've made. Type `yes` and pr
 
 - `npm run check` runs every check before a change is done: formatting (Prettier, ruff format), lint and complexity (ESLint, ruff check), types (tsc, ty), secrets (gitleaks), then everything `npm test` runs, with at least 80% unit test coverage. It carries on after a failure, prints a summary and exits with 1 if any check failed. `npm run check:quick` leaves out the end-to-end tests, and `npm run format` fixes the formatting. It needs gitleaks: on Windows `winget install Gitleaks.Gitleaks`, on Mac `brew install gitleaks`, on Linux download it from https://github.com/gitleaks/gitleaks/releases. Then open a new terminal window.
 - `git commit` runs a pre-commit hook, which `npm install` installs: it formats the staged files, then checks lint, types and secrets, in about 5 seconds. It needs gitleaks too.
+- Each push to GitHub runs CI (`.github/workflows/ci.yml`): gitleaks over every commit first, then `npm run check`. A failed run keeps the Playwright report under the run's **Artifacts**. On a fork, open the **Actions** tab once to turn workflows on.
 - `npm test` installs what's missing, then runs every check: the type check, the backend tests (pytest), the frontend tests (Vitest) and the end-to-end tests (Playwright, in the installed Google Chrome). It runs all four even when one fails, prints a summary, and exits with 1 if any failed. `npm run typecheck`, `npm run test:backend`, `npm run test:frontend` and `npm run test:e2e` run one at a time. The end-to-end tests start the app themselves with `npm run dev` on ports 5174 and 8001 with their own database, `data/e2e.db`, so they never touch your data and can run while the app is open. Google Chrome must be installed.
 - Your data is in `data/accountable.db`. Delete that file to start again with fresh sample data the next time the app starts.
 
@@ -143,3 +144,16 @@ It asks first, because this replaces every change you've made. Type `yes` and pr
     - **The `.env` hook.** Fed the JSON Claude Code sends, it decided 24 cases correctly (`.env`, `.env.local` and `.ENV` through each file tool and through Bash and PowerShell; `.env.example`, `.envrc` and ordinary commands let through). In a live session it refused a Write, a Bash redirect and a PowerShell `Set-Content` to scratch `.env` files, and created nothing.
     - **The Stop hook.** With failures planted, it blocked and handed back only the failed checks. A headless `claude -p` session with a planted Prettier failure showed the real loop: the session said "ready", the hook blocked it with the failure, the session replied, and the hook let it stop two seconds later without rerunning.
   - **Seen once:** in one `npm run check:quick` run, two Vitest tests (the dashboard's empty follow-ups, and a card dropped where it started) timed out at 5 seconds. Both normally take about 150 ms, and they passed on every rerun, so the machine probably stalled for a moment.
+- **CI runs every check on GitHub.**
+  - **What runs.** `.github/workflows/ci.yml` has one job, `check`, on every push to any branch. It has read-only access and no secrets.
+  - **Secrets first.** It checks out every commit and installs gitleaks 8.30.1, checking its SHA-256 against the release's checksums. It then scans every commit on every branch before anything else is installed.
+  - **Then everything else.** Node 26 (`actions/setup-node@v7`, with the npm cache), uv (`astral-sh/setup-uv@v10.4.0`, its latest release, which installs the latest uv), `npm ci`, `uv sync --locked`, and `npm run check` with the runner's Google Chrome.
+  - **Playwright report.** On CI, Playwright also writes an HTML report (`playwright.config.ts`), and a failed run uploads it for 14 days.
+  - **Timeout.** A run that hangs stops after 40 minutes.
+  - **Proof.**
+    - Prettier parses the workflow as YAML.
+    - Every action version it names exists on GitHub.
+    - The gitleaks install step, run as written in a scratch folder, downloaded gitleaks, verified it and unpacked it. A tampered archive or a missing checksum line failed the step.
+    - The scan step's command passed on a clean clone. It failed on a clone with a fake key committed only on another branch.
+    - `CI=true npm run check` passed all 10 checks and wrote the HTML report.
+  - **Not yet proved:** a real run on GitHub, which needs the branch pushed to a fork. CI runs Node 26, and this machine has Node 24.

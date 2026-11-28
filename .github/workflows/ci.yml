@@ -1,0 +1,67 @@
+# Runs every check on each push to any branch, on GitHub's Ubuntu runner. It uses no secrets.
+name: CI
+
+on:
+  push:
+    branches: ['**']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40 # a hung run stops here instead of after GitHub's 6 hours
+    steps:
+      - name: Check out every commit on every branch
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # gitleaks scans the whole history
+          persist-credentials: false
+
+      # gitleaks runs before anything else is installed, so a leaked secret fails the run within seconds.
+      - name: Install gitleaks
+        env:
+          GITLEAKS_VERSION: 8.30.1
+        run: |
+          cd "$RUNNER_TEMP"
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          release="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          curl -fsSLO "$release/$archive"
+          curl -fsSLO "$release/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          grep " $archive\$" "gitleaks_${GITLEAKS_VERSION}_checksums.txt" | sha256sum --check
+          mkdir -p bin
+          tar -xzf "$archive" -C bin gitleaks
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Scan every commit on every branch for secrets
+        run: gitleaks git --log-opts=--all --no-banner --redact --verbose
+
+      - name: Install Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+
+      # setup-uv publishes only exact versions, with no tag like @v10. With no version set, it installs the latest uv.
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.0
+
+      - name: Install the npm packages
+        run: npm ci
+
+      - name: Install the Python packages
+        run: uv sync --locked
+
+      # The end-to-end tests use the Google Chrome already on the runner (channel 'chrome' in playwright.config.ts).
+      - name: Run every check
+        run: npm run check
+
+      - name: Upload the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14

@@ -32,3 +32,8 @@ Update `docs/STATUS.md` when you finish a piece of work
 - **Claude Code (`.claude/settings.json`, scripts in `.claude/hooks/`):**
   - When Claude finishes a turn, `npm run check:quick` runs. If it fails, Claude gets the failures and keeps working, once: the next time it finishes, it stops whatever the result
   - Edits to `.env` and `.env.local` and the like (not `.env.example`) are refused, and so is any shell command that names one. Tell the user what to change, and they edit it themselves
+
+## CI
+
+- **GitHub Actions (`.github/workflows/ci.yml`):** one job, `check`, on every push to any branch. gitleaks scans every commit on every branch first, so a leaked secret fails the run straight away. Then `npm run check` runs on Ubuntu, with the end-to-end tests in the runner's own Google Chrome. A failed run keeps the Playwright report as an artifact. It uses no secrets
+- If CI fails where your machine passes, read the error in the run and fix the root cause, as with any other check
