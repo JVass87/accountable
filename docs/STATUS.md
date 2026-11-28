@@ -156,4 +156,7 @@ It asks first, because this replaces every change you've made. Type `yes` and pr
     - The gitleaks install step, run as written in a scratch folder, downloaded gitleaks, verified it and unpacked it. A tampered archive or a missing checksum line failed the step.
     - The scan step's command passed on a clean clone. It failed on a clone with a fake key committed only on another branch.
     - `CI=true npm run check` passed all 10 checks and wrote the HTML report.
-  - **Not yet proved:** a real run on GitHub, which needs the branch pushed to a fork. CI runs Node 26, and this machine has Node 24.
+  - **Proof on GitHub, in the fork:**
+    - **`harness`:** passed all 10 checks on Node 26 in about 3 minutes, with 46 end-to-end tests in 105 seconds.
+    - **`make-it-fail`, with a fake key committed past the hook:** failed at the gitleaks scan 8 seconds after it started (`stripe-access-token` in `frontend/src/main.tsx`), and skipped every later step.
+- **The harness improves itself.** `docs/IMPROVE.md` is run at Deploy, after the review fixes and before the merge. Mistakes that happen twice become corrections in `AGENTS.md` or `docs/REVIEW.md`, a suggested change to `docs/STANDARDS.md`, or a new check. `AGENTS.md` says to follow it.

@@ -13,6 +13,8 @@ Read `docs/spec.md` first. It describes the whole product as it stands today.
 
 Update `docs/STATUS.md` when you finish a piece of work
 
+At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md` to improve the harness
+
 ## Commands
 
 - `npm run dev`: installs what's missing, starts the backend (port 8000) and the frontend (port 5173), and opens the app
