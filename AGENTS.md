@@ -11,7 +11,7 @@ Read `docs/spec.md` first. It describes the whole product as it stands today.
 - `docs/STATUS.md`: what's done so far
 - `docs/changes/<branch name>/`: each change has a folder named after its branch (`git branch --show-current`), with its `intent.md` (what the change is for) and `plan.md` (how it's built). Read only the current change's folder. The others record past changes, so don't read them
 
-Update `docs/STATUS.md` when you finish a piece of work
+Update `docs/STATUS.md` when you finish a piece of work. If the work added to `docs/spec.md` or departed from it, update the spec too, including the tests that its section 4.8 lists
 
 At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md` to improve the harness
 

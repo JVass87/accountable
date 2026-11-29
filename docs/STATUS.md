@@ -159,13 +159,15 @@ It asks first, because this replaces every change you've made. Type `yes` and pr
   - **Proof on GitHub, in the fork:**
     - **`harness`:** passed all 10 checks on Node 26 in about 3 minutes, with 46 end-to-end tests in 105 seconds.
     - **`make-it-fail`, with a fake key committed past the hook:** failed at the gitleaks scan 8 seconds after it started (`stripe-access-token` in `frontend/src/main.tsx`), and skipped every later step.
-- **The harness improves itself.** `docs/IMPROVE.md` is run at Deploy, after the review fixes and before the merge. Mistakes that happen twice become corrections in `AGENTS.md` or `docs/REVIEW.md`, a suggested change to `docs/STANDARDS.md`, or a new check. `AGENTS.md` says to follow it.
+- **The harness improves itself.** `docs/IMPROVE.md` is run at Deploy, after the review fixes and before the merge. Mistakes that happen twice become corrections in `AGENTS.md` or `docs/REVIEW.md`, a suggested change to `docs/STANDARDS.md`, or a new check. A mistake seen once goes under "Seen once" in its change's section here, so the next round can tell when it comes back. `AGENTS.md` says to follow it.
 
 ## Dark mode
 
 - **Plan: done.** `docs/changes/dark-mode/intent.md` agreed.
 - **Design: done.** `docs/spec.md` has decisions 9 and 10, 3.13, the dark column in 4.6, and how the two modes are built in 4.4.
 - **Build: done.** All six phases of `docs/changes/dark-mode/plan.md` are built.
+- **Review: done.** No Important findings. Three nits weren't fixed, and are under "Left over".
+- **Harness improved** (`docs/IMPROVE.md`). The spec not describing what was built has now happened twice. In the MVP, the review found the API docs pages missing from the spec, and the spec had to catch up with the build when the docs were reorganized. In this change, spec 4.8 lists only some of the dark mode tests. `AGENTS.md` now says to update the spec along with the work, tests included. The two mistakes seen only once are under "Seen once". `docs/IMPROVE.md` now says where to find what went wrong, and to record a mistake seen once so the next round can tell when it happens again.
 
 ### What's built
 
@@ -183,7 +185,7 @@ It asks first, because this replaces every change you've made. Type `yes` and pr
 
 ### Proof
 
-- **`npm run check`, run at 00:04:** 9 of 10 checks passed: formatting, lint with the new rule, types, secrets, pytest (218 tests) and Playwright (51 tests, 5 of them new). Vitest failed one existing test, the dashboard's "lists recent activity, each with what it's on and how long ago". It expects an activity from 2 hours ago to read "2 hr ago", but between midnight and 2 AM that activity falls on yesterday, and the app rightly shows "Yesterday". It passed in every run before midnight. With the clock set to 3 PM the same day, all 360 Vitest tests pass with 99.2% statements, 96.3% branches, 99.2% functions and 99.6% lines covered. The test now sets its own clock to an afternoon, so it passes at any hour. It's the one existing test this change touches, and nothing about colors. After that fix, at 00:16, `npm run check` passed all 10 checks: 218 pytest, 360 Vitest and 51 Playwright tests.
+- **`npm run check` passes all 10 checks:** formatting, lint with the new rule, types, secrets, 218 pytest tests, 360 Vitest tests (99.2% statements, 96.3% branches, 99.2% functions and 99.6% lines covered) and 51 Playwright tests, 5 of them new. One existing test changed: the dashboard's "how long ago" test now sets its own clock (see "Seen once").
 - **Light mode is unchanged.** At 1280 by 800, with fresh sample data, full-page screenshots of the dashboard, the three tables, one record page of each kind, the pipeline and the deal form in a dialog match the code before this change with zero pixels different, with the dark mode button taken out. With the button showing, the dashboard differs by 382 pixels, so the comparison does catch a change. Clock times in timelines are masked, because they follow the minute the data was loaded.
 - **Dark mode by eye**, at 1280 and 1920 wide: every section and record page, the deal, activity and delete dialogs with errors and focus, a message after an action, the connection banner, the three charts' tooltips, a card being dragged and a keyboard move, focus rings, hover on rows and icon buttons, and the follow-up checkboxes. Fields report `color-scheme: dark`, so Chrome draws its own selects, date pickers and checkboxes dark. Nothing stayed light, and no value needed changing after the first pass.
 - **Contrast in dark mode**, calculated: Sea Mist ink 14.44:1 on the panels, 11.24:1 on the page and 8.30:1 on Midnight; `ink-muted` 8.72, 6.78 and 5.01; every `-text` color at least 5.10 on all three; Sea Mist on each dark tint at least 9.16; the focus ring at least 5.10 against everything it sits on. These match spec 4.6.
@@ -194,3 +196,12 @@ It asks first, because this replaces every change you've made. Type `yes` and pr
 
 - **Checks by hand in a real browser.** The pass by eye was done on Playwright screenshots in Chrome. The browser's own pickers, once opened, are drawn by the operating system and can't be screenshotted, so open a select and a date picker in dark mode by hand, and try it in Edge.
 - New and Lost are two greys 1.5:1 apart in dark mode, and the black panels sit 1.3:1 from the page, as the spec accepts. Neither caused trouble in the screenshots.
+- **The review's nits, not fixed:**
+  - The lint rule catches hex, `rgb()` and `hsl()` colors only, as spec 4.8 says. A named color such as `'red'`, `oklch()` or `color-mix()` still gets through.
+  - The dark override for messages covers Sonner's background, border and text. A message with a description or an action button would use Sonner's own fixed greys, which don't show on Midnight. No message uses either today.
+  - Spec 4.8 doesn't list three of the end-to-end tests in `e2e/dark-mode.spec.ts`: opening dark with the app's code blocked, ignoring the device's setting, and local storage refused. It also leaves out the check after the test reset.
+
+### Seen once
+
+- **A test depended on the time of day.** The dashboard's "how long ago" test, written in the MVP, built its times from the real clock. Between midnight and 2 AM its "2 hours ago" fell on yesterday, and it failed. CI runs in UTC, so a push in those hours would fail the same way. The Stop hook caught it, and the test now sets its own clock. If another test fails on the real clock, try a fixed clock for every frontend test in `frontend/src/test-setup.ts`, the way the backend tests have a fixed today, so no test can depend on the real clock.
+- **Work was called done with a check failing.** The build's report said 9 of the 10 checks passed. It left that test failing, because the plan asked for every existing test to pass unchanged. `AGENTS.md` says `npm run check` must pass before work is done, and the Stop hook sent the work back. If it happens again, `AGENTS.md` should say that its rules win over a plan, and that the report says where the plan was set aside.
