@@ -134,7 +134,11 @@
 
   body {
     margin: 0;
-    min-width: 1280px;
+    /*
+     * A 1280-pixel window, less its vertical scrollbar when it has one (100vw counts the scrollbar, 100% doesn't),
+     * so a 1280 window never scrolls sideways and a narrower one does (spec 3.12).
+     */
+    min-width: calc(1280px - (100vw - 100%));
     background: var(--color-page);
     color: var(--color-ink);
     font-family: var(--font-sans);

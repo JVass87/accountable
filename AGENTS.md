@@ -35,6 +35,13 @@ At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md`
   - When Claude finishes a turn, `npm run check:quick` runs. If it fails, Claude gets the failures and keeps working, once: the next time it finishes, it stops whatever the result
   - Edits to `.env` and `.env.local` and the like (not `.env.example`) are refused, and so is any shell command that names one. Tell the user what to change, and they edit it themselves
 
+## Subagents
+
+Two project subagents in `.claude/agents/`, both on Sonnet. Claude Code loads them when a session starts, so restart it after adding or changing one
+
+- **reviewer:** reviews a branch, a commit or a range against `docs/REVIEW.md` and reports its findings by severity. It reads files and runs only commands that read: a hook in its own file (`.claude/hooks/read-only-bash.mjs`) refuses any other shell command. Use it at Deploy for the review
+- **ui-check:** checks the running app in the browser with the Playwright MCP server, page by page in light and dark mode, against the brand skill and `docs/spec.md`, and reports anything off-brand or broken. Start the app with `npm run dev` first. Its screenshots go in `.playwright-mcp/`, which git ignores, and it has no tools that change code
+
 ## CI
 
 - **GitHub Actions (`.github/workflows/ci.yml`):** one job, `check`, on every push to any branch. gitleaks scans every commit on every branch first, so a leaked secret fails the run straight away. Then `npm run check` runs on Ubuntu, with the end-to-end tests in the runner's own Google Chrome. A failed run keeps the Playwright report as an artifact. It uses no secrets
