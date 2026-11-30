@@ -43,7 +43,7 @@ The colors follow decision 1. In dark mode Lost is Sea Mist (decision 9).
 - **Expected revenue** of a deal is its value times its probability. Totals add up the unrounded figures and are shown rounded to the dollar.
 - **Open pipeline** is the deals at New, Qualified, Proposal or Negotiation.
 - **A late deal** is an open deal whose close date is before today. On its close date it isn't late yet.
-- **Today** is the date on the computer Accountable runs on.
+- **Today** is the date in the team's time zone (decision 14), the same for everyone, wherever the server or their own computer is.
 
 ## 3.3 When a deal changes stage
 

@@ -31,7 +31,7 @@ There's also a fifth kind of activity, the stage-change entry, which only the ap
 - **A contact's timeline:** the activities logged on them, and everything in the timelines of the deals where they are the main contact now (decision 4).
 - **An organization's timeline:** everything in the timelines of its contacts and its deals, each entry shown once.
 
-Every timeline is newest first, by its When date and time, grouped under day headings ("Today", "Yesterday", "Nov 20, 2026"). Each entry shows its type, its description, its date and time, and its follow-up if it has one: "Due Dec 2", "3 days overdue" or "Done". On a contact's or an organization's timeline, each entry also says what it's on: "on Platform subscription, 3 years" or "with Dana Whitfield", as a link.
+Every timeline is newest first, by its When date and time, grouped under day headings ("Today", "Yesterday", "Nov 20, 2026"). Each entry shows its type, its description, its date and time, who added it (3.14), and its follow-up if it has one: "Due Dec 2", "3 days overdue" or "Done". On a stage-change entry, who added it is the person who moved the deal. On a contact's or an organization's timeline, each entry also says what it's on: "on Platform subscription, 3 years" or "with Dana Whitfield", as a link.
 
 Each activity has Edit and Delete, wherever it shows. Stage-change entries have neither (decision 5).
 

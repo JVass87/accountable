@@ -14,19 +14,19 @@ These choices shape the rest of the spec, and its sections follow them. `docs/sp
 
 **9. Dark mode colors.** The brand gives dark mode a `#04232E` page, black panels and cards, and Sea Mist as the ink. The rest follows from that:
 - Some things are Midnight in light mode because Midnight is the ink: the Lost stage, the revenue line and its markers, and the Lost bars. In dark mode they're Sea Mist, because Midnight would disappear on black. Every other stage and chart color stays the same. New (`#9DB4BB`) and Lost are then two greys, and each one always sits beside its name.
-- The band stays Midnight in both modes, so the frame of every page, with its figures and the dark mode button, looks the same either way.
+- The band stays Midnight in both modes, so the frame of every page, with its figures, the search field and the menu button, looks the same either way.
 - A shadow doesn't show on black, so anything that floats over the page sits on Midnight in dark mode instead: dialogs, chart tooltips, the messages after an action and the card being dragged.
 - The brand says to lighten Sea Green and Marigold for text on dark backgrounds, so in dark mode all small colored text uses lighter shades. Pills are a dark tint of their color with Sea Mist text. Fills behind white text (Cerulean, Raspberry) keep their deeper shades in both modes.
 
-**10. Dark mode is remembered in the browser, not the database.** It's a setting for the screen, not business data, and the page has to open in the right mode before anything is fetched. So `npm run seed` and the test reset leave it alone, and a different browser starts in light mode. Light mode is always the default, whatever the device's own setting is (5).
+**10. The theme is remembered in the browser, not the database.** It's a setting for the screen, not business data, and the page has to open in the right mode before anything is fetched, signed in or not. So `npm run seed` and the test reset leave it alone, signing out keeps it, and a different browser starts in light mode. Light is the default, so the app looks the same for everyone until they choose otherwise. System is there for anyone who wants the device's own setting.
 
-## 3.13 Dark mode
+## 3.13 Theme
 
-- Light mode is the default. A "Dark mode" button in the band, on every page, switches the whole app to dark mode and back. The change happens at once, without a reload, and covers the band, panels, tables, forms, charts, dialogs, the messages after an action and the connection banner.
-- The choice is remembered in this browser (decision 10). It survives a refresh, closing the browser and restarting the app. `npm run seed` and the test reset leave it alone. A different browser, or one whose site data has been cleared, starts in light mode.
+- There are three themes, chosen in the menu (3.15): Light, Dark and System. Light is the default. System follows the device's own light or dark setting, and changes with it while the app is open, for example when the device switches to dark in the evening.
+- A choice changes the whole app at once, without a reload: the band, panels, tables, forms, charts, dialogs, the menu, the search's matches, the messages after an action and the connection banner.
+- The choice is remembered in this browser (decision 10). It survives a refresh, closing the browser, signing out and in, and restarting the app. `npm run seed` and the test reset leave it alone. A different browser, or one whose site data has been cleared, starts in light mode. The sign-in screen uses it too.
 - The app opens in the remembered mode, with no flash of light mode first.
-- The device's own dark mode setting changes nothing (5).
-- If the browser won't let the app keep the choice, the button still works until the page is closed, the next visit starts in light mode, and the console stays free of errors.
+- If the browser won't let the app keep the choice, the menu still changes the theme until the page is closed, the next visit starts in light mode, and the console stays free of errors.
 
 ## 4.6 Look and feel
 
@@ -37,6 +37,7 @@ The brand skill decides everything here, and takes priority over general design 
 - Instrument Sans for headings, labels and body text.
 - JetBrains Mono for money, percentages, counts, and dates in tables and on cards.
 - Instrument Serif, sparingly, as the accent: the short line beside each page's title in the band, such as today's date on the dashboard.
+- The initials on the menu button are Instrument Sans, 12 px, 600.
 
 | Use | Size and weight |
 |---|---|
@@ -74,7 +75,7 @@ The brand skill decides everything here, and takes priority over general design 
 | `alert-strong` | `#C8264F` | the same | Raspberry behind white text: the Delete button, the overdue count and the connection banner (decision 2) |
 | `alert-on-dark` | `#F98CA6` | the same | Raspberry lightened for alert text on the band, such as the late count |
 
-Tints, hairlines, hover backgrounds, field outlines, the charts' grid and hover line (`chart-grid`, `chart-cursor`), the dot of a stage not yet reached (`dot-idle`) and the shadows' colors (`shadow-panel`, `shadow-lift`) are tokens too, with a light and a dark value each. `stage-lost` is the Lost stage's color and always equals `ink`. In light mode a tint is a pale wash of its color. In dark mode it's the color at about 22% over black.
+Tints, hairlines, hover backgrounds, field outlines, the charts' grid and hover line (`chart-grid`, `chart-cursor`), the dot of a stage not yet reached (`dot-idle`) and the shadows' colors (`shadow-panel`, `shadow-lift`) are tokens too, with a light and a dark value each. The search field and the menu button sit on the band in `band-field`, a Midnight lightened with Sea Mist, and `band-field-hover` a little lighter again, the same in both modes. Sea Mist text is at least 4.5:1 on both, and the search's placeholder at least 4.5:1 too. `stage-lost` is the Lost stage's color and always equals `ink`. In light mode a tint is a pale wash of its color. In dark mode it's the color at about 22% over black.
 
 **Contrast in dark mode.** The rules of decision 2 hold in dark mode too. Sea Mist ink is 14.4:1 on the black panels, 11.2:1 on the page and 8.3:1 on Midnight. `ink-muted` is 8.7:1, 6.8:1 and 5.0:1. Every `-text` color is at least 5:1 on all three, and Sea Mist on a dark tint is at least 9:1. The focus ring is at least 5:1 against everything it sits on. The fills behind white text keep their light-mode shades, at about 5.5:1.
 
@@ -92,7 +93,7 @@ In dark mode the page is `#04232E` and the panels and cards are black, with the 
 - Percentages: `50%`.
 - Dates: `Nov 27, 2026`. Times: `2:05 PM`. Follow-ups: "Due today", "Due in 3 days", "3 days overdue".
 
-**Words.** Plain business English, short labels, no jargon, no exclamation marks. Buttons say what they do: "Add deal", "Log activity", "Save", "Cancel", "Delete", "Mark done". Messages after an action are short: "Contact saved", "Deal deleted".
+**Words.** Plain business English, short labels, no jargon, no exclamation marks. Buttons say what they do: "Add deal", "Log activity", "Save", "Cancel", "Delete", "Mark done", "Sign in", "Sign out". Messages after an action are short: "Contact saved", "Deal deleted". People are named as 3.14 says: their full name, or their email address.
 
 ## 4.7 Screens
 
@@ -109,19 +110,21 @@ What it brings:
 
 - A Midnight band runs across the top of every page, at full width with no outline. It holds:
   - the navigation: the Sea Green logo mark and the Accountable wordmark, then the five sections as tabs in the order Dashboard, Organizations, Contacts, Deals, Pipeline. The active tab is Sea Green text on a light Sea Green tint. The Dashboard tab shows the overdue count;
-  - on the right, today's date in JetBrains Mono, the dark mode button and the "Add deal" button. The dark mode button is a square icon button named "Dark mode", shown as pressed while dark mode is on (`aria-pressed`). It shows a moon in light mode and a sun in dark mode;
+  - on the right, the search field (3.16), today's date in JetBrains Mono, the "Add deal" button and the menu button (3.15);
   - the page's title in white, with an accent line in Instrument Serif beside it;
   - the page's own figures, in Sea Mist.
 - The page's white panels (black in dark mode) start inside the band and overlap its bottom edge by about 70 pixels.
 - Text in the band is Sea Mist. Good news is Sea Green, and alerts are `alert-on-dark`.
 - The content is 24 pixels from the sides and at most 1440 pixels wide.
 - Tables, record pages and forms keep the same band, with the page's title and its main button in it.
+- **The search field** is 240 pixels wide, in `band-field` with 10-pixel corners and no outline, with a Lucide search icon and Sea Mist text. Its matches open under it on `raised`, 400 pixels wide, with 12-pixel corners and the lifted shadow, over the panels. Group headings are 12 px, 500, in `ink-muted`. Each match has its name in 14 px `ink` and its organization (and stage, for a deal) in 12 px `ink-muted`. The highlighted match has the hover background. "See all 12 contacts" is a link in `primary-text`.
+- **The menu button** is a 32-pixel circle in `band-field`, with the initials in Sea Mist, and `band-field-hover` on hover and while the menu is open. The menu opens under it on `raised`, 240 pixels wide, with 12-pixel corners and the lifted shadow, lined up with the button's right edge. At the top are the person's name in 14 px, 600 and their email in 12 px `ink-muted`, then a hairline, then "Theme" in 12 px, 500, `ink-muted`, then Light, Dark and System, each with its Lucide icon (sun, moon, monitor) and a tick beside the chosen one, then a hairline and "Sign out" with its icon.
 
 **Dashboard**
 
 ```
 Midnight band
-  [A] Accountable   Dashboard (4)  Organizations  Contacts  Deals  Pipeline   Fri, Nov 27, 2026  [+ Add deal]
+  [A] Accountable   Dashboard (4)  Organizations  Contacts  Deals  Pipeline   [Search    ]  Fri, Nov 27, 2026  [+ Add deal]  (MI)
   Dashboard   Friday, November 27, 2026   (Instrument Serif)
   Revenue won this month    | Open pipeline     | Expected revenue   | Win rate, last 90 days
   $134,000   (sparkline)    | $1,349,500        | $682,550           | 56%
@@ -165,9 +168,30 @@ White column panels, lifted over the band
 - Expected revenue differs from the mockup's figures, because four of the sample deals have probabilities set by hand (3.11).
 - In a window too short for every card, a column scrolls by itself (3.9). The mockup's full-page screenshot shows every card.
 - The fonts are bundled with the app. The mockup loads them from Google Fonts.
+- The band has the search field and the menu button, which came after the mockup. It no longer has a dark mode button: the theme is in the menu.
 
 **Dark mode** has no mockup. It's the same layout with the dark colors in 4.6, and the band is Midnight in both modes. Screenshots of the dashboard and the pipeline in both modes are in `docs/changes/dark-mode/`.
 
-**Tables and record pages** as in 3.7 and 3.8, in white panels lifted over the band. Record pages put the record's details and linked records on the left and the timeline on the right.
+**Sign-in screen**
+
+```
+Midnight band
+  [A] Accountable
+  Sign in   Use the email your team added you with   (Instrument Serif)
+One white panel, 400 pixels wide, centered, lifted over the band
+  Email
+  [                              ]
+  Password
+  [                              ]
+  [            Sign in           ]
+  No account, or forgot your password? Ask whoever looks after Accountable.
+```
+
+- The band has only the logo mark and the wordmark: no tabs, search, date, "Add deal" or menu.
+- The fields are full width, in a single column, with their errors under them. "Sign in" is the main button, Sea Green with Midnight text, full width.
+- A wrong email or password, or a failed sign-in, shows above the button in `alert-text` with an alert icon. "You're signed out." and "Your session has ended. Sign in again." show above the fields in `ink-muted`.
+- The last line is 12 px, in `ink-muted`.
+
+**Tables and record pages** as in 3.7 and 3.8, in white panels lifted over the band. Record pages put the record's details and linked records on the left and the timeline on the right. Who added the record and who changed it last sit under its details in 12 px `ink-muted`. On a timeline entry, who added it follows its time, in `ink-muted`.
 
 **Dialogs.** Add and edit forms open in a dialog over the page, with the fields in a single column, Save and Cancel at the bottom, and errors under each field. Escape or Cancel closes without saving. Delete dialogs are as in 3.6.

@@ -2,9 +2,15 @@
 
 Part of the spec. Read `docs/spec.md` first: it summarizes the whole product, and its index says which file holds each numbered section and decision.
 
+## Decisions
+
+These choices shape the rest of the spec, and its sections follow them. `docs/spec.md` lists the others.
+
+**13. Search runs in the browser.** The search field in the band searches the same organizations, contacts and deals lists the tables load, and matches the way the tables' search does. The database plays no part, so it gives the same answers on PostgreSQL and SQLite, and every list is already small enough to send whole (4.3).
+
 ## 3.1 Records
 
-Required fields are marked with *. Every record also has a created and an updated time, kept by the backend.
+Required fields are marked with *. Every record also has a created and an updated time, and who added it and who changed it last, kept by the backend from the signed-in person (3.14).
 
 Each record's fields are in its own file: `docs/specs/organizations.md`, `docs/specs/contacts.md`, `docs/specs/deals.md` and `docs/specs/activities.md`.
 
@@ -52,6 +58,18 @@ The Organizations, Contacts and Deals pages each have a table that works the sam
 
 Each record has its own page. Each page has Edit and Delete at the top, and shows the records it's linked to as compact lists, without search or sorting.
 
+Under the record's details, each page says who added it and when, and who changed it last and when: "Added by Maya Ito on Nov 20, 2026. Last changed by Leo Martins on Nov 27, 2026." The second sentence is left out until the record has been changed.
+
 Each record's page is in its own file: `docs/specs/organizations.md`, `docs/specs/contacts.md` and `docs/specs/deals.md`.
 
 Opening a record that no longer exists shows "This deal doesn't exist any more." with a link back to its table.
+
+## 3.16 Search
+
+- A search field sits in the band on every page, named "Search organizations, contacts and deals", with "Search" as its placeholder.
+- Matches show under it as you type, from the first character: the organizations, contacts and deals whose name contains what's typed, ignoring capital letters. They're in three groups, Organizations, Contacts and Deals, each sorted by name, with at most five in each. Each contact shows its organization, and each deal shows its organization and stage. A group with nothing in it is left out.
+- A group with more than five matches ends with "See all 12 contacts", which opens that section's table, searched for the same text (3.7). The table's search covers every text column, so it can show a few more rows.
+- When nothing matches: "No matches for "acme"."
+- Clicking a match, or choosing it with the Up and Down arrows and Enter, opens its page and empties the field. Escape closes the matches, and a second Escape empties the field.
+- The lists are fetched again each time the field gets the focus, so a record a teammate has just added can be found (decision 13).
+- Screen readers hear the field as a combo box with a list of matches, and how many there are.

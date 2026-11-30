@@ -26,6 +26,6 @@ The dashboard is the landing page. All money is in US dollars, and months are ca
 **Lists**
 
 - **Follow-ups:** every follow-up (3.5), in three groups, Overdue, Today and Coming up, each sorted by date. Each shows its description, its date, what it's on (a link) and a box to mark it done.
-- **Recent activity:** the 10 newest entries across all records, logged activities and stage changes alike, whose When is now or earlier. Each shows its type, its description, what it's on (a link) and how long ago it was.
+- **Recent activity:** the 10 newest entries across all records, logged activities and stage changes alike, whose When is now or earlier. Each shows its type, its description, what it's on (a link), who added it (3.14) and how long ago it was.
 
-The dashboard's figures come from the backend, so the unit tests can check them against known data. After any change, such as a deal marked won or a new follow-up, the next visit to the dashboard shows the new figures.
+The dashboard's figures come from the backend, so the unit tests can check them against known data. They cover the whole team's records, and this month, the last 90 days and today are the team's, in its time zone (decision 14). After any change, such as a deal marked won or a new follow-up, the next visit to the dashboard shows the new figures, whoever made the change.
