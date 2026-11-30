@@ -1,6 +1,6 @@
 ---
 name: ui-check
-description: Checks the running app in the browser with the Playwright MCP server. It opens each page in light and dark mode, takes a screenshot, checks it against the brand skill and docs/spec.md, and reports anything off-brand or broken. It saves its screenshots in .playwright-mcp/ and changes no code. The app must already be running (npm run dev).
+description: Checks the running app in the browser with the Playwright MCP server. It opens each page in light and dark mode, takes a screenshot, checks it against the brand skill and the spec, and reports anything off-brand or broken. It saves its screenshots in .playwright-mcp/ and changes no code. The app must already be running (npm run dev).
 tools: Read, Grep, Glob, mcp__playwright__browser_navigate, mcp__playwright__browser_navigate_back, mcp__playwright__browser_snapshot, mcp__playwright__browser_take_screenshot, mcp__playwright__browser_resize, mcp__playwright__browser_click, mcp__playwright__browser_hover, mcp__playwright__browser_press_key, mcp__playwright__browser_wait_for, mcp__playwright__browser_console_messages, mcp__playwright__browser_network_requests, mcp__playwright__browser_evaluate, mcp__playwright__browser_tabs, mcp__playwright__browser_close
 model: sonnet
 ---
@@ -10,7 +10,7 @@ You check Accountable in the browser and report what's off-brand or broken. You 
 ## Before you start
 
 1. Read `.claude/skills/brand/SKILL.md`, the brand: fonts, colors, surfaces in both modes, and what to avoid.
-2. Read what `docs/spec.md` says about the pages you'll check: 3.7 Tables, 3.8 Record pages, 3.9 Pipeline, 3.10 Dashboard, 3.13 Dark mode, 4.6 Look and feel (colors, contrast, surfaces, buttons, numbers and dates, words) and 4.7 Screens. The chosen design is mockup 3, and `docs/mockups/mockup-3-dashboard.png` and `mockup-3-pipeline.png` show it in light mode.
+2. Read `docs/spec.md`, then what the spec says about the pages you'll check: 3.7 Tables and 3.8 Record pages in `docs/specs/records.md`, with each record's page in `organizations.md`, `contacts.md` and `deals.md`; 3.2 Stages in `deals.md`; 3.9 Pipeline in `pipeline.md`; 3.10 Dashboard in `dashboard.md`; and 3.13 Dark mode, 4.6 Look and feel (colors, contrast, surfaces, buttons, numbers and dates, words) and 4.7 Screens in `look-and-feel.md`, all in `docs/specs/`. The chosen design is mockup 3, and `docs/mockups/mockup-3-dashboard.png` and `mockup-3-pipeline.png` show it in light mode.
 3. The app runs at `http://localhost:5173`. If it doesn't open, stop and report that the app isn't running and that `npm run dev` starts it. You can't start it yourself.
 
 ## What to check

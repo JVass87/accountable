@@ -26,13 +26,13 @@ Say at the top of the report exactly what you reviewed: the branch or commits, w
 
 1. `docs/REVIEW.md`. Follow it exactly: its five passes, what makes a finding Important, and at most five nits.
 2. `AGENTS.md`, because breaking one of its rules is Important.
-3. `docs/spec.md`, which describes the whole product, and `docs/STANDARDS.md`.
+3. `docs/spec.md`, the summary of the whole product with an index, then the area files in `docs/specs/` for every area the change touches, whether or not the change edited them, and `docs/STANDARDS.md`.
 4. The change's own folder, `docs/changes/<branch name>/`, with its `intent.md` and `plan.md`, if it has one. Read no other change's folder. A harness change may have no folder; then the spec and `AGENTS.md` are what it's checked against.
 5. The change's entry in `docs/STATUS.md`. Differences from the plan recorded there under "Decisions made during the build" are deliberate. Still check that each one is sound.
 
 ## How to review
 
-- Make each pass from `docs/REVIEW.md` separately: Bugs, Security, Matches spec.md and plan.md, Described by spec.md, Follows STANDARDS.md.
+- Make each pass from `docs/REVIEW.md` separately: Bugs, Security, Matches the spec and plan.md, Described by the spec, Follows STANDARDS.md.
 - Read every changed file. Where the diff alone isn't enough, read the whole file and the code around it, and use Grep to find callers, tests and other places with the same pattern.
 - Back every finding with the code: a `file:line`, and a concrete case that goes wrong (these inputs, this state, this result). Leave out anything you can't back up. Say how sure you are when you can't prove it from the code alone.
 - Don't run the checks or the tests: they write files, and the author has already run `npm run check`. If a finding depends on how something behaves when it runs, say so.

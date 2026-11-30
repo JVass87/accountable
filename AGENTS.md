@@ -4,14 +4,14 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 
 ## Where to find things
 
-Read `docs/spec.md` first. It describes the whole product as it stands today.
+Read `docs/spec.md` first. It's a short summary of the whole product as it stands today, with an index of the area files in `docs/specs/` that hold the detail, such as `docs/specs/deals.md`. Then read only the area files the current change touches.
 
 - `docs/TECH_STACK.md`: the stack
 - `docs/STANDARDS.md`: how code is written in this repo. Read it before you write or change code
 - `docs/STATUS.md`: what's done so far
 - `docs/changes/<branch name>/`: each change has a folder named after its branch (`git branch --show-current`), with its `intent.md` (what the change is for) and `plan.md` (how it's built). Read only the current change's folder. The others record past changes, so don't read them
 
-Update `docs/STATUS.md` when you finish a piece of work. If the work added to `docs/spec.md` or departed from it, update the spec too, including the tests that its section 4.8 lists
+Update `docs/STATUS.md` when you finish a piece of work. Keep the spec up to date in the same change: if the work adds to the spec or departs from it, update each area file it affects, including the tests that `docs/specs/testing.md` lists, and `docs/spec.md` too when the summary or the index changes. A new area file goes in the index. A section or decision keeps its number when it moves, because the code cites it
 
 At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md` to improve the harness
 
@@ -40,7 +40,7 @@ At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md`
 Two project subagents in `.claude/agents/`, both on Sonnet. Claude Code loads them when a session starts, so restart it after adding or changing one
 
 - **reviewer:** reviews a branch, a commit or a range against `docs/REVIEW.md` and reports its findings by severity. It reads files and runs only commands that read: a hook in its own file (`.claude/hooks/read-only-bash.mjs`) refuses any other shell command. Use it at Deploy for the review
-- **ui-check:** checks the running app in the browser with the Playwright MCP server, page by page in light and dark mode, against the brand skill and `docs/spec.md`, and reports anything off-brand or broken. Start the app with `npm run dev` first. Its screenshots go in `.playwright-mcp/`, which git ignores, and it has no tools that change code
+- **ui-check:** checks the running app in the browser with the Playwright MCP server, page by page in light and dark mode, against the brand skill and the spec, and reports anything off-brand or broken. Start the app with `npm run dev` first. Its screenshots go in `.playwright-mcp/`, which git ignores, and it has no tools that change code
 
 ## CI
 
