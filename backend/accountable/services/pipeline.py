@@ -1,12 +1,13 @@
 """The board (spec 3.9) and moving a card on it."""
 
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from typing import Any
 
-from sqlalchemy import Connection, and_, or_
+from sqlalchemy import Connection, and_, or_, update
 
 from ..errors import AppError
 from ..stages import CLOSED_STAGES, OPEN_STAGES, STAGE_KEYS, STAGE_NAMES, apply_stage_change, ordered_ids, renumber
+from ..stamp import Stamp
 from ..tables import deals
 from .deals import find_deal, get_deal, list_deals
 
@@ -33,17 +34,19 @@ def move(
     stage: str,
     before_deal_id: int | None,
     today: date,
-    now: datetime,
+    stamp: Stamp,
 ) -> dict[str, Any]:
     """Put the deal at `stage`, just above `before_deal_id`, or at the bottom when it's None.
 
     A change of stage follows every rule of spec 3.3. The whole stage is renumbered,
     hidden Won and Lost deals included, so the order stays whole numbers.
     """
+    # Locks the stage's cards first, so two people moving cards in the same column take turns.
+    ordered_ids(conn, stage)
     deal = find_deal(conn, deal_id)
     new_customer = None
     if stage != deal["stage"]:
-        new_customer = apply_stage_change(conn, deal, stage, None, None, today, now)
+        new_customer = apply_stage_change(conn, deal, stage, None, None, today, stamp)
 
     if before_deal_id != deal_id:
         others = [i for i in ordered_ids(conn, stage) if i != deal_id]
@@ -57,4 +60,5 @@ def move(
                 f"The board changed: that card isn't in {STAGE_NAMES[stage]} any more. Try the move again.",
             )
         renumber(conn, stage, others)
+        conn.execute(update(deals).where(deals.c.id == deal_id).values(**stamp.changed()))
     return {**get_deal(conn, deal_id, today), "new_customer_name": new_customer}

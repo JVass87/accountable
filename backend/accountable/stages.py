@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from sqlalchemy import Connection, RowMapping
+
+    from .stamp import Stamp
 
 STAGE_KEYS: tuple[str, ...] = ("new", "qualified", "proposal", "negotiation", "won", "lost")
 OPEN_STAGES: tuple[str, ...] = ("new", "qualified", "proposal", "negotiation")
@@ -65,13 +67,17 @@ def stage_change_description(from_stage: str, to_stage: str) -> str:
 
 
 def ordered_ids(conn: Connection, stage: str) -> list[int]:
-    """Every deal at `stage` in board order, hidden Won and Lost deals included."""
+    """Every deal at `stage` in board order, hidden Won and Lost deals included.
+
+    The rows stay locked until the transaction ends, because the order is about to be renumbered.
+    SQLite has no row locks, and ignores it.
+    """
     from sqlalchemy import select
 
     from .tables import deals
 
     query = select(deals.c.id).where(deals.c.stage == stage).order_by(deals.c.board_position, deals.c.id)
-    return list(conn.scalars(query))
+    return list(conn.scalars(query.with_for_update()))
 
 
 def renumber(conn: Connection, stage: str, ids: list[int]) -> None:
@@ -99,7 +105,7 @@ def apply_stage_change(
     sent_probability: int | None,
     sent_close_date: date | None,
     today: date,
-    now: datetime,
+    stamp: Stamp,
 ) -> str | None:
     """Move `deal` to `new_stage` with every rule of spec 3.3, in the caller's transaction.
 
@@ -107,10 +113,11 @@ def apply_stage_change(
     The deal goes to the top of its new column; a drag then places it where it was dropped.
     Returns the name of the main contact if this made them a customer.
     """
-    from sqlalchemy import insert, select, update
+    from sqlalchemy import insert, update
 
     from .errors import invalid
-    from .tables import activities, contacts, deals
+    from .services.deals import make_customer
+    from .tables import activities, deals
 
     old_stage = deal["stage"]
     if new_stage == old_stage:
@@ -131,29 +138,21 @@ def apply_stage_change(
         close_date = sent_close_date or deal["close_date"]
 
     # 3. Customer: winning makes the main contact a customer. Nothing moves a status back.
-    new_customer: str | None = None
-    if new_stage == "won":
-        contact = conn.execute(
-            select(contacts.c.id, contacts.c.name, contacts.c.status).where(contacts.c.id == deal["contact_id"])
-        ).one()
-        if contact.status != "customer":
-            conn.execute(update(contacts).where(contacts.c.id == contact.id).values(status="customer", updated_at=now))
-            new_customer = contact.name
+    new_customer = make_customer(conn, deal["contact_id"], stamp) if new_stage == "won" else None
 
-    # 4. A stage-change entry on the deal's timeline, dated now.
+    # 4. A stage-change entry on the deal's timeline, dated now, added by whoever moved it.
     conn.execute(
         insert(activities).values(
             kind="stage_change",
             deal_id=deal["id"],
             contact_id=None,
             description=stage_change_description(old_stage, new_stage),
-            occurred_at=now,
+            occurred_at=stamp.now,
             follow_up_date=None,
             follow_up_done=False,
             from_stage=old_stage,
             to_stage=new_stage,
-            created_at=now,
-            updated_at=now,
+            **stamp.added(),
         )
     )
 
@@ -161,7 +160,7 @@ def apply_stage_change(
     conn.execute(
         update(deals)
         .where(deals.c.id == deal["id"])
-        .values(stage=new_stage, probability=probability, close_date=close_date, updated_at=now)
+        .values(stage=new_stage, probability=probability, close_date=close_date, **stamp.changed())
     )
     renumber(conn, new_stage, [deal["id"], *[i for i in ordered_ids(conn, new_stage) if i != deal["id"]]])
     return new_customer

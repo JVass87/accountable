@@ -10,6 +10,7 @@ import { DealForm } from '../components/forms/DealForm'
 import { BandFigures, Layout } from '../components/Layout'
 import { CompactList, CompactRow, DetailList, Panel } from '../components/Panel'
 import { StagePill, StatusPill } from '../components/Pill'
+import { AddedBy } from '../components/AddedBy'
 import { Timeline } from '../components/Timeline'
 import { usd } from '../lib/format'
 import { isOpen } from '../lib/stages'
@@ -102,6 +103,7 @@ export function ContactPage() {
                 { label: 'Phone', value: contact.phone && <span className="mono text-[13px]">{contact.phone}</span> },
               ]}
             />
+            <AddedBy record={contact} />
           </Panel>
           <Panel
             title="Deals"

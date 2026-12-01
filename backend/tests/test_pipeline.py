@@ -1,7 +1,8 @@
 """The board and moving cards on it (spec 3.9 and 4.3)."""
 
 from accountable.tables import deals
-from sqlalchemy import select
+from sqlalchemy import ClauseElement, event, select
+from sqlalchemy.dialects import postgresql
 
 from .conftest import days, ok
 
@@ -23,8 +24,12 @@ def positions(engine, stage):
 
 
 def column(make, stage, n):
-    """n deals at `stage`, returned top to bottom (each new deal goes to the top)."""
-    made = [make.deal(stage=stage) for _ in range(n)]
+    """n deals at `stage`, returned top to bottom (each new deal goes to the top).
+
+    They share one contact, as nothing here depends on who a deal is with, which saves requests.
+    """
+    contact = make.contact()
+    made = [make.deal(contact, stage=stage) for _ in range(n)]
     return list(reversed(made))
 
 
@@ -130,3 +135,17 @@ def test_a_move_above_a_card_in_another_column_is_refused_and_changes_nothing(cl
 
 def test_moving_a_deal_that_doesnt_exist_gives_404(client):
     assert client.post("/api/deals/999/move", json={"stage": "won"}).status_code == 404
+
+
+def test_a_move_locks_its_stage_before_changing_anything(client, make, engine):
+    """Two people moving cards in the same column take turns (on PostgreSQL; SQLite has no row locks)."""
+    deal = make.deal(stage="new")
+    statements: list = []
+    event.listen(engine, "before_execute", lambda _conn, clause, *_rest: statements.append(clause))
+    ok(move(client, deal, "qualified"))
+
+    sql = [str(s.compile(dialect=postgresql.dialect())) for s in statements if isinstance(s, ClauseElement)]
+    locks = [i for i, text in enumerate(sql) if "FOR UPDATE" in text and "deals.stage = " in text]
+    changes = [i for i, text in enumerate(sql) if text.startswith(("UPDATE deals", "INSERT INTO activities"))]
+    assert locks and changes
+    assert locks[0] < changes[0]

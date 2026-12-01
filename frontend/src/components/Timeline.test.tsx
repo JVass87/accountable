@@ -1,13 +1,21 @@
 import { screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { Toaster, toast } from 'sonner'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Activity } from '../api/types'
-import { addDays, todayDay } from '../lib/dates'
-import { activity, renderWithData } from '../test-utils'
+import { addDays } from '../lib/dates'
+import { activity, renderWithData, user } from '../test-utils'
 import { Timeline } from './Timeline'
 
+// 3 PM in Paris, the team's time zone: the day headings don't depend on when or where the tests run.
+const now = new Date('2026-11-27T14:00:00Z')
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(now)
+})
+
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
   toast.dismiss() // so the next test's Toaster doesn't show this one's messages
 })
@@ -39,15 +47,10 @@ function renderTimeline(entries: Activity[]) {
   )
 }
 
-const now = new Date()
 const hoursAgo = (h: number) => new Date(now.getTime() - h * 3_600_000).toISOString()
-const daysAgo = (d: number) => {
-  const date = new Date(now)
-  date.setDate(date.getDate() - d)
-  date.setHours(11, 0, 0, 0)
-  return date.toISOString()
-}
-const today = todayDay()
+/** Noon in Paris, `d` days ago. */
+const daysAgo = (d: number) => new Date(Date.UTC(2026, 10, 27 - d, 11, 0)).toISOString()
+const today = '2026-11-27'
 
 describe('Timeline', () => {
   it('groups entries under day headings, newest first', () => {
@@ -163,7 +166,7 @@ describe('Timeline', () => {
     const entry = activity(1, { description: 'Book the kickoff', occurred_at: hoursAgo(1), follow_up_date: today })
     const { bodyOf } = serve({ 'PATCH /api/activities/1': () => json(200, { ...entry, follow_up_done: true }) })
     renderTimeline([entry])
-    await userEvent.click(screen.getByRole('button', { name: 'Mark done' }))
+    await user().click(screen.getByRole('button', { name: 'Mark done' }))
     expect(await screen.findByText('Follow-up marked done')).toBeInTheDocument()
     expect(bodyOf('PATCH /api/activities/1')).toEqual({ follow_up_done: true })
   })
@@ -172,7 +175,7 @@ describe('Timeline', () => {
     const entry = activity(1, { occurred_at: hoursAgo(1), follow_up_date: today, follow_up_done: true })
     const { bodyOf } = serve({ 'PATCH /api/activities/1': () => json(200, { ...entry, follow_up_done: false }) })
     renderTimeline([entry])
-    await userEvent.click(screen.getByRole('button', { name: 'Mark not done' }))
+    await user().click(screen.getByRole('button', { name: 'Mark not done' }))
     expect(await screen.findByText('Follow-up marked not done')).toBeInTheDocument()
     expect(bodyOf('PATCH /api/activities/1')).toEqual({ follow_up_done: false })
   })
@@ -181,7 +184,7 @@ describe('Timeline', () => {
     const entry = activity(1, { occurred_at: hoursAgo(1), follow_up_date: today })
     serve({ 'PATCH /api/activities/1': () => json(404, { detail: "That activity doesn't exist any more." }) })
     renderTimeline([entry])
-    await userEvent.click(screen.getByRole('button', { name: 'Mark done' }))
+    await user().click(screen.getByRole('button', { name: 'Mark done' }))
     expect(await screen.findByText("That activity doesn't exist any more.")).toBeInTheDocument()
   })
 
@@ -189,12 +192,12 @@ describe('Timeline', () => {
     const entry = activity(1, { kind: 'call', description: 'Intro call', occurred_at: hoursAgo(1) })
     const { bodyOf } = serve({ 'PATCH /api/activities/1': () => json(200, entry) })
     renderTimeline([entry])
-    await userEvent.click(screen.getByRole('button', { name: 'Edit activity: Intro call' }))
+    await user().click(screen.getByRole('button', { name: 'Edit activity: Intro call' }))
 
     const dialog = screen.getByRole('dialog', { name: 'Edit activity' })
     expect(within(dialog).getByLabelText('Description')).toHaveValue('Intro call')
-    await userEvent.type(within(dialog).getByLabelText('Description'), ' with Dana')
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+    await user().type(within(dialog).getByLabelText('Description'), ' with Dana')
+    await user().click(within(dialog).getByRole('button', { name: 'Save' }))
 
     expect(await screen.findByText('Activity saved')).toBeInTheDocument()
     expect(bodyOf('PATCH /api/activities/1')).toMatchObject({ kind: 'call', description: 'Intro call with Dana' })
@@ -205,12 +208,29 @@ describe('Timeline', () => {
     const entry = activity(1, { description: 'Intro call', occurred_at: hoursAgo(1) })
     const { requests } = serve({ 'DELETE /api/activities/1': () => new Response(null, { status: 204 }) })
     renderTimeline([entry])
-    await userEvent.click(screen.getByRole('button', { name: 'Delete activity: Intro call' }))
+    await user().click(screen.getByRole('button', { name: 'Delete activity: Intro call' }))
 
     const dialog = screen.getByRole('dialog', { name: 'Delete this activity?' })
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
+    await user().click(within(dialog).getByRole('button', { name: 'Delete' }))
 
     expect(await screen.findByText('Activity deleted')).toBeInTheDocument()
     expect(requests()).toEqual(['DELETE /api/activities/1'])
+  })
+})
+
+describe('who added each entry', () => {
+  it('follows its time, and on a stage change is whoever moved the deal', () => {
+    renderTimeline([
+      activity(1, { kind: 'call', description: 'Intro call', occurred_at: '2026-11-27T13:05:00Z' }),
+      activity(2, {
+        kind: 'stage_change',
+        description: 'Moved from Proposal to Won',
+        occurred_at: '2026-11-27T12:00:00Z',
+        created_by: { id: 'user-leo', name: 'Leo Martins' },
+      }),
+    ])
+    const [call, move] = screen.getAllByTestId('timeline-entry')
+    expect(call).toHaveTextContent('Call2:05 PMby Maya Ito')
+    expect(move).toHaveTextContent('by Leo Martins')
   })
 })

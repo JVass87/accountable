@@ -60,7 +60,7 @@ test('add, search, sort both ways and edit an organization, and each change is k
 
   // The view is kept in the address.
   await page.reload()
-  expect(await columnTexts(page, 5)).toEqual(pipeline.map((n) => `$${n.toLocaleString('en-US')}`))
+  await expect.poll(() => columnTexts(page, 5)).toEqual(pipeline.map((n) => `$${n.toLocaleString('en-US')}`))
 
   await page.getByRole('button', { name: 'Edit Acme Analytics' }).click()
   const edit = dialog(page, 'Edit organization')

@@ -24,6 +24,14 @@ export default defineConfig({
     include: ['src/**/*.test.{ts,tsx}'],
     css: false,
     allowOnly: false, // a stray it.only would quietly skip every other test
+    // Every unit test takes under a second on this computer (spec 4.8), because CI's machine is much
+    // slower. On CI, where the same test takes longer, the limit is five seconds.
+    testTimeout: env.CI ? 5_000 : 1_000,
+    hookTimeout: env.CI ? 5_000 : 1_000,
+    // A quarter of the processor's threads. With coverage on, which slows the libraries' code too, jsdom
+    // files running side by side slow each other down: with a worker for every core, a file's first
+    // chart took over a second to draw; with one for every two, the slowest test takes two-thirds of one.
+    maxWorkers: env.CI ? undefined : '25%',
     // Only `npm run test:frontend` passes --coverage, which fails under 80%.
     coverage: {
       provider: 'v8',
@@ -34,6 +42,7 @@ export default defineConfig({
         'src/test-setup.ts',
         'src/test-utils.tsx',
         'src/**/*-test-helpers.tsx',
+        'src/auth/test-session.tsx',
         'src/main.tsx',
       ],
       reporter: ['text'],

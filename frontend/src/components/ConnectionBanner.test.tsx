@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { UNREACHABLE } from '../api/client'
+import { unreachableMessage } from '../api/client'
 import { offline, renderApp, reply } from '../pages/pages-test-helpers'
 import { organization } from '../test-utils'
 
@@ -13,7 +13,16 @@ const larkspur = organization(1, 'Larkspur Learning')
 describe('ConnectionBanner', () => {
   it('says so when the server can’t be reached', async () => {
     renderApp('/organizations', { routes: { 'GET /api/organizations': offline, 'GET /api/health': offline } })
-    expect(await screen.findByRole('alert')).toHaveTextContent(UNREACHABLE)
+    expect(await screen.findByRole('alert')).toHaveTextContent(unreachableMessage(true))
+  })
+
+  it('says so in the words for the web in the built app', async () => {
+    vi.stubEnv('DEV', false)
+    renderApp('/organizations', { routes: { 'GET /api/organizations': offline, 'GET /api/health': offline } })
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Accountable can't reach its server. Check your internet connection.",
+    )
+    vi.unstubAllEnvs()
   })
 
   it('stays away while the server answers, even with an error', async () => {
@@ -33,7 +42,7 @@ describe('ConnectionBanner', () => {
         'GET /api/health': { status: 'ok' },
       },
     })
-    expect(await screen.findByRole('alert')).toHaveTextContent(UNREACHABLE)
+    expect(await screen.findByRole('alert')).toHaveTextContent(unreachableMessage(true))
     expect(await screen.findByRole('link', { name: 'Larkspur Learning' })).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     const paths = sent.map((request) => request.path)

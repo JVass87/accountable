@@ -1,5 +1,22 @@
-import type { APIRequestContext, Locator, Page } from '@playwright/test'
-import { expect } from './fixtures'
+import { type APIRequestContext, expect, type Locator, type Page } from '@playwright/test'
+
+/** Test mode's password for the made-up teammates (decision 12). It's TEST_PASSWORD in backend/accountable/auth.py. */
+export const TEST_PASSWORD = 'teammate'
+
+/** The sample data's made-up teammates (decision 11), whom test mode lets the tests sign in as. */
+export const TEAMMATES = {
+  maya: 'maya.ito@example.com',
+  jordan: 'jordan.hayes@example.com',
+  leo: 'leo.martins@example.com',
+} as const
+
+/** Signs in through the sign-in screen, as a person would. */
+export async function signIn(page: Page, email: string = TEAMMATES.maya, password: string = TEST_PASSWORD) {
+  const form = page.getByRole('form', { name: 'Sign in' })
+  await form.getByLabel('Email').fill(email)
+  await form.getByLabel('Password').fill(password)
+  await form.getByRole('button', { name: 'Sign in' }).click()
+}
 
 /** Opens a section from the navigation in the band. */
 export async function openSection(page: Page, name: 'Dashboard' | 'Organizations' | 'Contacts' | 'Deals' | 'Pipeline') {
@@ -73,11 +90,10 @@ export async function findByName(
   return found!
 }
 
-/** Today on this computer, as `YYYY-MM-DD`. */
+/** Today for the team, as `YYYY-MM-DD`. */
 export function today(): string {
-  const now = new Date()
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+  // The team's day (decision 14): test mode runs in Paris, whatever this computer's zone.
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date())
 }
 
 /** `Nov 27, 2026` for a `YYYY-MM-DD` day. */

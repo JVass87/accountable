@@ -1,8 +1,7 @@
 import { act, screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Organization } from '../api/types'
-import { organization } from '../test-utils'
+import { organization, user } from '../test-utils'
 import { renderApp, writes } from './pages-test-helpers'
 
 afterEach(() => {
@@ -30,14 +29,13 @@ const all = [larkspur, meridian, cobalt]
 const renderPage = (url = '/organizations', organizations = all, routes = {}) =>
   renderApp(url, { seed: { organizations }, routes })
 
-/** The organizations' names, in the order the table shows them. */
-const names = () =>
-  screen
-    .getAllByRole('row')
-    .slice(1)
-    .map((row) => within(row).getAllByRole('cell')[0]!.textContent)
+/** The organizations' names, in the order the table shows them, read from the page: role queries over 50 rows are slow. */
+const names = () => Array.from(document.querySelectorAll('tbody tr'), (row) => row.querySelector('td')?.textContent)
 
 const row = (name: string) => screen.getByRole('row', { name: new RegExp(name) })
+
+/** Previous and Next, found beside the row count rather than among a 50-row page's own buttons, which is slow. */
+const pager = () => within(screen.getByText(/^\d+–\d+ of \d+$/).parentElement!)
 
 describe('OrganizationsPage', () => {
   it('lists the organizations by name, with their figures', () => {
@@ -61,37 +59,37 @@ describe('OrganizationsPage', () => {
 
   it('opens an organization’s page when its row is clicked', async () => {
     const { address } = renderPage()
-    await userEvent.click(within(row('Meridian Logistics')).getByRole('cell', { name: 'Logistics' }))
+    await user().click(within(row('Meridian Logistics')).getByRole('cell', { name: 'Logistics' }))
     expect(address()).toBe('/organizations/2')
     expect(screen.getByRole('heading', { level: 1, name: 'Meridian Logistics' })).toBeInTheDocument()
   })
 
   it('searches as you type, and keeps the search in the address', async () => {
     const { address } = renderPage()
-    await userEvent.type(screen.getByRole('searchbox', { name: 'Search organizations' }), 'EDUC')
+    await user().type(screen.getByRole('searchbox', { name: 'Search organizations' }), 'EDUC')
     expect(names()).toEqual(['Larkspur Learning'])
     expect(address()).toBe('/organizations?q=EDUC')
   })
 
   it('says when nothing matches the search', async () => {
     renderPage()
-    await userEvent.type(screen.getByRole('searchbox', { name: 'Search organizations' }), 'acme')
+    await user().type(screen.getByRole('searchbox', { name: 'Search organizations' }), 'acme')
     expect(screen.getByText('No organizations match "acme".')).toBeInTheDocument()
   })
 
   it('sorts by a heading, reverses on a second click, and keeps the sort in the address', async () => {
     const { address } = renderPage()
-    await userEvent.click(screen.getByRole('button', { name: 'Open pipeline' }))
+    await user().click(screen.getByRole('button', { name: 'Open pipeline' }))
     expect(names()).toEqual(['Larkspur Learning', 'Meridian Logistics', 'Cobalt Freight'])
     expect(address()).toBe('/organizations?sort=-open_pipeline')
-    await userEvent.click(screen.getByRole('button', { name: 'Open pipeline' }))
+    await user().click(screen.getByRole('button', { name: 'Open pipeline' }))
     expect(names()).toEqual(['Cobalt Freight', 'Meridian Logistics', 'Larkspur Learning'])
     expect(address()).toBe('/organizations?sort=open_pipeline')
   })
 
   it('puts organizations without an industry last when sorting by it', async () => {
     renderPage()
-    await userEvent.click(screen.getByRole('button', { name: 'Industry' }))
+    await user().click(screen.getByRole('button', { name: 'Industry' }))
     expect(names()).toEqual(['Larkspur Learning', 'Meridian Logistics', 'Cobalt Freight'])
   })
 
@@ -99,7 +97,7 @@ describe('OrganizationsPage', () => {
     const { address, router } = renderPage('/organizations?q=i&sort=-name')
     expect(screen.getByRole('searchbox', { name: 'Search organizations' })).toHaveValue('i')
     expect(names()).toEqual(['Meridian Logistics', 'Larkspur Learning', 'Cobalt Freight'])
-    await userEvent.click(screen.getByRole('link', { name: 'Cobalt Freight' }))
+    await user().click(screen.getByRole('link', { name: 'Cobalt Freight' }))
     expect(address()).toBe('/organizations/3')
     await act(() => router.navigate(-1))
     expect(address()).toBe('/organizations?q=i&sort=-name')
@@ -108,20 +106,20 @@ describe('OrganizationsPage', () => {
 
   it('shows 50 rows a page, with Previous and Next, keeping the page in the address', async () => {
     const many = Array.from({ length: 60 }, (_, i) => organization(i + 1, `Org ${String(i + 1).padStart(2, '0')}`))
-    const { address } = renderPage('/organizations', many)
-    expect(screen.getAllByRole('row')).toHaveLength(51)
-    expect(screen.getByText('1–50 of 60')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled()
-
-    await userEvent.click(screen.getByRole('button', { name: 'Next' }))
-    expect(address()).toBe('/organizations?page=2')
+    // It starts on the short second page, so only one of its three pages has 50 rows to draw.
+    const { address } = renderPage('/organizations?page=2', many)
     expect(screen.getByText('51–60 of 60')).toBeInTheDocument()
     expect(names()[0]).toBe('Org 51')
-    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
+    expect(pager().getByRole('button', { name: 'Next' })).toBeDisabled()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Previous' }))
+    await user().click(pager().getByRole('button', { name: 'Previous' }))
     expect(address()).toBe('/organizations')
+    expect(names()).toHaveLength(50)
     expect(names()[0]).toBe('Org 01')
+    expect(pager().getByRole('button', { name: 'Previous' })).toBeDisabled()
+
+    await user().click(pager().getByRole('button', { name: 'Next' }))
+    expect(address()).toBe('/organizations?page=2')
   })
 
   it('says when there are no organizations yet', () => {
@@ -144,10 +142,10 @@ describe('OrganizationsPage', () => {
 
   it('opens an empty form from Add organization, which Cancel closes', async () => {
     renderPage()
-    await userEvent.click(screen.getByRole('button', { name: 'Add organization' }))
+    await user().click(screen.getByRole('button', { name: 'Add organization' }))
     const dialog = screen.getByRole('dialog', { name: 'Add organization' })
     expect(within(dialog).getByLabelText('Name')).toHaveValue('')
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    await user().click(within(dialog).getByRole('button', { name: 'Cancel' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
@@ -155,13 +153,13 @@ describe('OrganizationsPage', () => {
     const { sent } = renderPage('/organizations', all, {
       'PATCH /api/organizations/1': { ...larkspur, name: 'Larkspur Academy' },
     })
-    await userEvent.click(screen.getByRole('button', { name: 'Edit Larkspur Learning' }))
+    await user().click(screen.getByRole('button', { name: 'Edit Larkspur Learning' }))
     const dialog = screen.getByRole('dialog', { name: 'Edit organization' })
     const name = within(dialog).getByLabelText('Name')
     expect(name).toHaveValue('Larkspur Learning')
-    await userEvent.clear(name)
-    await userEvent.type(name, 'Larkspur Academy')
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+    await user().clear(name)
+    await user().type(name, 'Larkspur Academy')
+    await user().click(within(dialog).getByRole('button', { name: 'Save' }))
     expect(await screen.findByText('Organization saved')).toBeInTheDocument()
     expect(writes(sent)).toEqual([
       {
@@ -178,14 +176,14 @@ describe('OrganizationsPage', () => {
       'DELETE /api/organizations/1': {},
       'GET /api/organizations': [meridian, cobalt],
     })
-    await userEvent.click(screen.getByRole('button', { name: 'Delete Larkspur Learning' }))
+    await user().click(screen.getByRole('button', { name: 'Delete Larkspur Learning' }))
     const dialog = screen.getByRole('dialog', { name: 'Delete Larkspur Learning?' })
     expect(
       await within(dialog).findByText(
         "Delete Larkspur Learning? This also deletes 4 contacts, 3 deals and 27 activities. This can't be undone.",
       ),
     ).toBeInTheDocument()
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
+    await user().click(within(dialog).getByRole('button', { name: 'Delete' }))
     expect(await screen.findByText('Organization deleted')).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(names()).toEqual(['Cobalt Freight', 'Meridian Logistics'])

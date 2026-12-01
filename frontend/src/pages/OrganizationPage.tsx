@@ -10,6 +10,7 @@ import { OrganizationForm } from '../components/forms/OrganizationForm'
 import { BandFigures, Layout } from '../components/Layout'
 import { CompactList, CompactRow, DetailList, Panel } from '../components/Panel'
 import { StagePill, StatusPill } from '../components/Pill'
+import { AddedBy } from '../components/AddedBy'
 import { Timeline } from '../components/Timeline'
 import { usd } from '../lib/format'
 import { isOpen } from '../lib/stages'
@@ -93,6 +94,7 @@ export function OrganizationPage() {
                 },
               ]}
             />
+            <AddedBy record={organization} />
           </Panel>
           <Panel
             title="Contacts"

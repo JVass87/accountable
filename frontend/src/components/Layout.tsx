@@ -1,12 +1,15 @@
-import { format } from 'date-fns'
 import { BriefcaseBusiness, Building2, LayoutDashboard, Plus, SquareKanban, Users } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { NavLink } from 'react-router'
 import { useDashboard } from '../api/queries'
+import { todayDay } from '../lib/dates'
+import { formatToday } from '../lib/format'
 import { buttonClass } from './Button'
 import { ConnectionBanner } from './ConnectionBanner'
-import { DarkModeButton } from './DarkModeButton'
 import { DealForm } from './forms/DealForm'
+import { Logo } from './Logo'
+import { SearchField } from './SearchField'
+import { UserMenu } from './UserMenu'
 
 const sections = [
   { to: '/', name: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -36,19 +39,9 @@ function Nav() {
   const [adding, setAdding] = useState(false)
 
   return (
-    <div className="flex h-16 items-center gap-7">
-      <NavLink
-        to="/"
-        className="flex items-center gap-2.5 text-[17px] font-semibold text-ink-on-dark"
-        aria-label="Accountable, go to the dashboard"
-      >
-        <span
-          className="grid size-8 place-items-center rounded-control bg-primary text-[17px] font-bold text-ink-on-bright"
-          aria-hidden="true"
-        >
-          A
-        </span>
-        Accountable
+    <div className="flex h-16 items-center gap-6">
+      <NavLink to="/" aria-label="Accountable, go to the dashboard">
+        <Logo />
       </NavLink>
       <nav aria-label="Sections" className="flex gap-0.5">
         {sections.map(({ to, name, icon: Icon, end }) => (
@@ -78,15 +71,16 @@ function Nav() {
           </NavLink>
         ))}
       </nav>
-      <div className="ml-auto flex items-center gap-4">
-        <time className="mono text-[12px] text-ink-on-dark-dim" dateTime={format(new Date(), 'yyyy-MM-dd')}>
-          {format(new Date(), 'EEE, MMM d, yyyy')}
+      <div className="ml-auto flex min-w-0 items-center gap-3">
+        <SearchField />
+        <time className="mono shrink-0 text-[12px] whitespace-nowrap text-ink-on-dark-dim" dateTime={todayDay()}>
+          {formatToday('short')}
         </time>
-        <DarkModeButton />
-        <button type="button" className={buttonClass('primary')} onClick={() => setAdding(true)}>
+        <button type="button" className={`${buttonClass('primary')} shrink-0`} onClick={() => setAdding(true)}>
           <Plus size={16} aria-hidden="true" />
           Add deal
         </button>
+        <UserMenu />
       </div>
       <DealForm open={adding} onOpenChange={setAdding} />
     </div>

@@ -1,10 +1,12 @@
 // Waits until both servers answer, says where the app is, and opens it in the browser.
 // /api/health is fetched through Vite's proxy, so an answer means both servers are up.
+// With --built (`npm start`), the backend serves everything itself, and no browser is opened.
 import open from 'open'
 import waitOn from 'wait-on'
 
-const webPort = Number(process.env.ACCOUNTABLE_WEB_PORT || 5173)
+const built = process.argv.includes('--built')
 const apiPort = Number(process.env.ACCOUNTABLE_API_PORT || 8000)
+const webPort = built ? apiPort : Number(process.env.ACCOUNTABLE_WEB_PORT || 5173)
 const url = `http://localhost:${webPort}`
 
 const waitFor = (resource) =>
@@ -26,6 +28,6 @@ try {
 }
 
 console.log(`Accountable is running at ${url}`)
-if (!process.env.ACCOUNTABLE_NO_OPEN) {
+if (!built && !process.env.ACCOUNTABLE_NO_OPEN) {
   await open(url)
 }

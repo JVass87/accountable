@@ -3,8 +3,11 @@ import { render } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { Toaster } from 'sonner'
 import { vi } from 'vitest'
-import type { Contact, Deal, Organization, Pipeline } from '../api/types'
+import type { Config, Contact, Deal, Organization, Pipeline } from '../api/types'
 import { App } from '../App'
+import { SessionProvider } from '../auth/SessionProvider'
+import { MAYA_ME, storeTestSession, TEST_CONFIG } from '../auth/test-session'
+import { MAYA } from '../test-utils'
 
 /** A request the fake backend received. */
 export type Sent = { method: string; path: string; body: unknown }
@@ -42,28 +45,42 @@ function serve(routes: Routes): Sent[] {
 
 type Seed = { organizations?: Organization[]; contacts?: Contact[]; deals?: Deal[]; pipeline?: Pipeline }
 
+type Options = { seed?: Seed; routes?: Routes; signedIn?: boolean; config?: Config }
+
 /**
- * Renders the whole app at `url`, with lists already loaded from `seed` (they never go
+ * Renders the whole app at `url`, signed in as Maya Ito unless `signedIn` is false, with
+ * /api/config and /api/me already answered, lists already loaded from `seed` (they never go
  * stale) and `routes` answering everything else. The dashboard starts empty unless the
  * routes answer it.
  */
-export function renderApp(url: string, { seed = {}, routes = {} }: { seed?: Seed; routes?: Routes } = {}) {
-  const sent = serve(routes)
+export function renderApp(
+  url: string,
+  { seed = {}, routes = {}, signedIn = true, config = TEST_CONFIG }: Options = {},
+) {
+  const sent = serve({ 'GET /api/config': config, 'GET /api/me': MAYA_ME, ...routes })
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity }, mutations: { retry: false } },
   })
+  queryClient.setQueryData(['config'], config)
+  if (signedIn) {
+    storeTestSession()
+    queryClient.setQueryData(['me'], MAYA_ME)
+  }
   for (const [key, data] of Object.entries(seed)) queryClient.setQueryData([key], data)
   if (!('GET /api/dashboard' in routes)) queryClient.setQueryData(['dashboard'], null)
   const router = createMemoryRouter([{ path: '*', element: <App /> }], { initialEntries: [url] })
   render(
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <SessionProvider>
+        <RouterProvider router={router} />
+      </SessionProvider>
       <Toaster />
     </QueryClientProvider>,
   )
   return {
     sent,
     router,
+    queryClient,
     /** The address shown, as `/contacts?status=lead`. */
     address: () => `${router.state.location.pathname}${router.state.location.search}`,
   }
@@ -75,6 +92,7 @@ export function writes(sent: Sent[]): Sent[] {
 }
 
 const stamp = '2026-11-01T10:00:00Z'
+const recorded = { created_at: stamp, updated_at: stamp, created_by: MAYA, updated_by: MAYA }
 
 export const deal = (id: number, name: string, org: Organization, person: Contact, fields?: Partial<Deal>): Deal => ({
   id,
@@ -90,7 +108,6 @@ export const deal = (id: number, name: string, org: Organization, person: Contac
   close_date: '2026-12-20',
   is_late: false,
   board_position: 0,
-  created_at: stamp,
-  updated_at: stamp,
+  ...recorded,
   ...fields,
 })

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, UNREACHABLE, api, errorMessage, isUnreachable } from './client'
+import { saveSession } from '../auth/session'
+import { ApiError, api, errorMessage, isUnreachable, onSessionEnded, unreachableMessage } from './client'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -29,7 +30,7 @@ describe('api', () => {
     await expect(api.get('/organizations')).resolves.toEqual([{ id: 1, name: 'Meridian Logistics' }])
     const [path, init] = fetchMock.mock.calls[0]!
     expect(path).toBe('/api/organizations')
-    expect(init).toMatchObject({ method: 'GET', body: undefined, headers: undefined })
+    expect(init).toMatchObject({ method: 'GET', body: undefined })
   })
 
   it('sends a body as JSON', async () => {
@@ -91,7 +92,7 @@ describe('api', () => {
     answer(502, 'Bad gateway')
     const error = await failureOf(api.get('/dashboard'))
     expect(isUnreachable(error)).toBe(true)
-    expect(errorMessage(error)).toBe(UNREACHABLE)
+    expect(errorMessage(error)).toBe(unreachableMessage())
   })
 
   it('says something went wrong for a refusal it cannot read', async () => {
@@ -112,7 +113,7 @@ describe('api', () => {
     const error = await failureOf(api.get('/contacts'))
     expect(error.status).toBe(0)
     expect(isUnreachable(error)).toBe(true)
-    expect(errorMessage(error)).toBe(UNREACHABLE)
+    expect(errorMessage(error)).toBe(unreachableMessage())
   })
 })
 
@@ -120,5 +121,41 @@ describe('errorMessage', () => {
   it('has a plain message for an error that is not from the API', () => {
     expect(errorMessage(new Error('boom'))).toBe('Something went wrong. Try again.')
     expect(isUnreachable(new Error('boom'))).toBe(false)
+  })
+})
+
+describe('signed in', () => {
+  const session = { access_token: 'token-for-maya', refresh_token: null, expires_at: 2_000_000_000 }
+
+  it('sends the token with every request', async () => {
+    saveSession(session)
+    const fetchMock = answer(200, [])
+    await api.get('/deals')
+    await api.post('/activities', { kind: 'note' })
+    for (const [, init] of fetchMock.mock.calls) {
+      expect(init?.headers).toMatchObject({ Authorization: 'Bearer token-for-maya' })
+    }
+    expect(fetchMock.mock.calls[1]![1]?.headers).toMatchObject({ 'Content-Type': 'application/json' })
+  })
+
+  it('ends the session when the API refuses it', async () => {
+    saveSession(session)
+    const ended = vi.fn()
+    onSessionEnded(ended)
+    answer(401, { detail: 'Sign in to continue.', fields: {} })
+    const error = await failureOf(api.get('/deals'))
+    expect(error.status).toBe(401)
+    expect(errorMessage(error)).toBe('Sign in to continue.')
+    expect(ended).toHaveBeenCalledOnce()
+    onSessionEnded(() => {})
+  })
+})
+
+describe('the connection message', () => {
+  it('says to check the internet on the web, and npm run dev on this computer', () => {
+    expect(unreachableMessage(false)).toBe("Accountable can't reach its server. Check your internet connection.")
+    expect(unreachableMessage(true)).toBe(
+      "Accountable can't reach its server. Check that npm run dev is still running.",
+    )
   })
 })

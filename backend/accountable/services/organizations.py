@@ -1,6 +1,6 @@
 """Organizations: list, get, create, update, delete-check and delete (spec 3.1 and 3.6)."""
 
-from datetime import date, datetime
+from datetime import date
 from typing import Any
 
 from sqlalchemy import Connection, delete, func, or_, select, update
@@ -9,9 +9,11 @@ from ..db import insert_row
 from ..errors import invalid, not_found
 from ..schemas import OrganizationCreate, OrganizationUpdate
 from ..stages import OPEN_STAGES
+from ..stamp import Stamp
 from ..tables import activities, contacts, deals, organizations
 from . import contacts as contact_service
 from . import deals as deal_service
+from .users import join_people
 
 
 def _organization_query() -> Any:
@@ -20,12 +22,14 @@ def _organization_query() -> Any:
     open_deals = (deals.c.organization_id == organizations.c.id, deals.c.stage.in_(OPEN_STAGES))
     open_deal_count = select(func.count()).where(*open_deals).scalar_subquery()
     open_pipeline = select(func.coalesce(func.sum(deals.c.value_usd), 0)).where(*open_deals).scalar_subquery()
+    from_, people = join_people(organizations, organizations)
     return select(
         organizations,
         contact_count.label("contact_count"),
         open_deal_count.label("open_deal_count"),
         open_pipeline.label("open_pipeline"),
-    )
+        *people,
+    ).select_from(from_)
 
 
 def list_organizations(conn: Connection) -> list[dict[str, Any]]:
@@ -59,14 +63,14 @@ def _check_unique_name(conn: Connection, name: str, except_id: int | None = None
         raise invalid("name", f"There's already an organization called {existing}.")
 
 
-def create_organization(conn: Connection, body: OrganizationCreate, today: date, now: datetime) -> dict[str, Any]:
+def create_organization(conn: Connection, body: OrganizationCreate, today: date, stamp: Stamp) -> dict[str, Any]:
     _check_unique_name(conn, body.name)
-    organization_id = insert_row(conn, organizations, **body.model_dump(), created_at=now, updated_at=now)
+    organization_id = insert_row(conn, organizations, **body.model_dump(), **stamp.added())
     return get_organization(conn, organization_id, today)
 
 
 def update_organization(
-    conn: Connection, organization_id: int, body: OrganizationUpdate, today: date, now: datetime
+    conn: Connection, organization_id: int, body: OrganizationUpdate, today: date, stamp: Stamp
 ) -> dict[str, Any]:
     _find(conn, organization_id)
     data = body.model_dump(exclude_unset=True)
@@ -74,7 +78,7 @@ def update_organization(
         if data["name"] is None:
             raise invalid("name", "Enter a name.")
         _check_unique_name(conn, data["name"], except_id=organization_id)
-    conn.execute(update(organizations).where(organizations.c.id == organization_id).values(**data, updated_at=now))
+    conn.execute(update(organizations).where(organizations.c.id == organization_id).values(**data, **stamp.changed()))
     return get_organization(conn, organization_id, today)
 
 

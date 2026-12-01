@@ -1,0 +1,26 @@
+# Accountable on Render's free plan, as one web service (spec 4.10). Set up as a Blueprint:
+# Render asks for the three Supabase settings then, and they're never written here.
+services:
+  - type: web
+    name: accountable
+    runtime: python
+    plan: free
+    # The region nearest the Supabase project (Frankfurt), because every query crosses between the two.
+    region: frankfurt
+    buildCommand: uv sync --locked --no-dev && npm ci && npm run build
+    startCommand: uv run --no-dev accountable-serve --built
+    healthCheckPath: /api/health
+    # Deploys each push to the branch chosen when the Blueprint is set up, once CI has passed on it.
+    autoDeployTrigger: checksPass
+    envVars:
+      # Render's default Python is newer than pyproject.toml allows.
+      - key: PYTHON_VERSION
+        value: 3.12.12
+      - key: ACCOUNTABLE_TIME_ZONE
+        value: Europe/Paris
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false

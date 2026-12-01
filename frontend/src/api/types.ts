@@ -12,6 +12,28 @@ export type Instant = string
 
 export type Ref = { id: number; name: string }
 
+/** A person on a record: their full name, or their email address (spec 3.14). */
+export type PersonRef = { id: string; name: string }
+
+/** When a record was added and last changed, and by whom. */
+export type Recorded = {
+  created_at: Instant
+  updated_at: Instant
+  created_by: PersonRef
+  updated_by: PersonRef
+}
+
+/** The signed-in person (`GET /api/me`). */
+export type Me = { id: string; email: string; full_name: string | null }
+
+/** What the sign-in screen needs before anyone has signed in (`GET /api/config`). */
+export type Config = {
+  sign_in: 'supabase' | 'test'
+  supabase_url: string | null
+  supabase_publishable_key: string | null
+  time_zone: string
+}
+
 export type Organization = {
   id: number
   name: string
@@ -21,9 +43,7 @@ export type Organization = {
   contact_count: number
   open_deal_count: number
   open_pipeline: number
-  created_at: Instant
-  updated_at: Instant
-}
+} & Recorded
 
 export type Contact = {
   id: number
@@ -34,9 +54,7 @@ export type Contact = {
   status: StatusKey
   organization_id: number
   organization_name: string
-  created_at: Instant
-  updated_at: Instant
-}
+} & Recorded
 
 export type Deal = {
   id: number
@@ -52,9 +70,7 @@ export type Deal = {
   close_date: Day
   is_late: boolean
   board_position: number
-  created_at: Instant
-  updated_at: Instant
-}
+} & Recorded
 
 export type DealSaved = Deal & { new_customer_name: string | null }
 
@@ -73,9 +89,7 @@ export type Activity = {
   follow_up_done: boolean
   from_stage: StageKey | null
   to_stage: StageKey | null
-  created_at: Instant
-  updated_at: Instant
-}
+} & Recorded
 
 export type OrganizationInput = {
   name: string

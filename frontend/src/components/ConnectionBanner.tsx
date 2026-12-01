@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { CircleAlert } from 'lucide-react'
 import { useEffect, useSyncExternalStore } from 'react'
-import { api, isUnreachable, UNREACHABLE } from '../api/client'
+import { api, isUnreachable, unreachableMessage } from '../api/client'
 
 /** True while any query on screen last failed because the server couldn't be reached. */
 function useServerUnreachable(): boolean {
@@ -13,8 +13,8 @@ function useServerUnreachable(): boolean {
 }
 
 /**
- * "Accountable can't reach its server..." (spec 3.12). While it shows, it checks the
- * server every few seconds, and fetches everything again once it answers.
+ * "Accountable can't reach its server..." (spec 3.12), worded for the web or for `npm run dev`.
+ * While it shows, it checks the server every few seconds, and fetches everything again once it answers.
  */
 export function ConnectionBanner() {
   const unreachable = useServerUnreachable()
@@ -40,7 +40,7 @@ export function ConnectionBanner() {
       className="flex items-center gap-2 bg-alert-strong px-6 py-2.5 text-[14px] font-medium text-white"
     >
       <CircleAlert size={16} aria-hidden="true" />
-      {UNREACHABLE}
+      {unreachableMessage()}
     </div>
   )
 }

@@ -1,8 +1,7 @@
 import { screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Contact } from '../api/types'
-import { activity, contact, organization } from '../test-utils'
+import { activity, contact, organization, user } from '../test-utils'
 import { deal, renderApp, writes } from './pages-test-helpers'
 
 afterEach(() => {
@@ -103,7 +102,7 @@ describe('ContactPage', () => {
 
   it('opens their form, filled in, from Edit', async () => {
     renderApp('/contacts/10', { seed })
-    await userEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    await user().click(screen.getByRole('button', { name: 'Edit' }))
     const dialog = screen.getByRole('dialog', { name: 'Edit contact' })
     expect(within(dialog).getByLabelText('Name')).toHaveValue('Dana Whitfield')
     expect(within(dialog).getByLabelText('Status')).toHaveValue('customer')
@@ -111,7 +110,7 @@ describe('ContactPage', () => {
 
   it('adds a deal with their organization and them as the main contact', async () => {
     renderApp('/contacts/10', { seed })
-    await userEvent.click(region('Deals').getByRole('button', { name: 'Add deal' }))
+    await user().click(region('Deals').getByRole('button', { name: 'Add deal' }))
     const dialog = screen.getByRole('dialog', { name: 'Add deal' })
     expect(within(dialog).getByLabelText('Organization')).toHaveValue('1')
     expect(within(dialog).getByLabelText('Main contact')).toHaveValue('10')
@@ -122,11 +121,11 @@ describe('ContactPage', () => {
       seed,
       routes: { 'POST /api/activities': activity(5, { description: 'Called about renewal' }) },
     })
-    await userEvent.click(screen.getByRole('button', { name: 'Log activity' }))
+    await user().click(screen.getByRole('button', { name: 'Log activity' }))
     const dialog = screen.getByRole('dialog', { name: 'Log activity' })
     expect(dialog).toHaveAccessibleDescription('On Dana Whitfield')
-    await userEvent.type(within(dialog).getByLabelText('Description'), 'Called about renewal')
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+    await user().type(within(dialog).getByLabelText('Description'), 'Called about renewal')
+    await user().click(within(dialog).getByRole('button', { name: 'Save' }))
     expect(await screen.findByText('Activity logged')).toBeInTheDocument()
     expect(writes(sent)).toMatchObject([
       {
@@ -146,10 +145,10 @@ describe('ContactPage', () => {
         'GET /api/contacts': [dana],
       },
     })
-    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    await user().click(screen.getByRole('button', { name: 'Delete' }))
     const dialog = screen.getByRole('dialog', { name: 'Delete Raj Mehta?' })
     expect(await within(dialog).findByText("Delete Raj Mehta? This can't be undone.")).toBeInTheDocument()
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
+    await user().click(within(dialog).getByRole('button', { name: 'Delete' }))
     expect(await screen.findByText('Contact deleted')).toBeInTheDocument()
     expect(address()).toBe('/contacts')
     expect(await screen.findByRole('heading', { level: 1, name: 'Contacts' })).toBeInTheDocument()
@@ -161,7 +160,7 @@ describe('ContactPage', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Contact not found' })).toBeInTheDocument()
     expect(screen.getByText("This contact doesn't exist any more.")).toBeInTheDocument()
     expect(sent).toEqual([])
-    await userEvent.click(screen.getByRole('link', { name: 'Go to Contacts' }))
+    await user().click(screen.getByRole('link', { name: 'Go to Contacts' }))
     expect(address()).toBe('/contacts')
   })
 
@@ -179,5 +178,22 @@ describe('ContactPage', () => {
     })
     expect(screen.getByRole('heading', { level: 1, name: 'Dana Whitfield' })).toBeInTheDocument()
     expect(pair('Status', region('Details'))).toHaveTextContent('Customer')
+  })
+})
+
+describe('who added it', () => {
+  it('says who added it, and nothing more until it has changed', () => {
+    renderApp('/contacts/10', { seed })
+    expect(screen.getByTestId('added-by')).toHaveTextContent(/^Added by Maya Ito on Nov 1, 2026\.$/)
+  })
+
+  it('says who changed it last, once someone has', () => {
+    const changed = { ...dana, updated_at: '2026-11-27T09:30:00Z', updated_by: { id: 'user-leo', name: 'Leo Martins' } }
+    renderApp('/contacts/10', {
+      seed: { ...seed, contacts: seed.contacts.map((r) => (r.id === changed.id ? changed : r)) },
+    })
+    expect(screen.getByTestId('added-by')).toHaveTextContent(
+      'Added by Maya Ito on Nov 1, 2026. Last changed by Leo Martins on Nov 27, 2026.',
+    )
   })
 })

@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { activity, contact, organization } from '../test-utils'
+import { activity, contact, MAYA, organization } from '../test-utils'
 import {
   useContacts,
   useDashboard,
@@ -85,6 +85,8 @@ function deal(id: number, name: string, stage: StageKey, organizationId = 1): De
     board_position: 0,
     created_at: '2026-11-01T10:00:00Z',
     updated_at: '2026-11-01T10:00:00Z',
+    created_by: MAYA,
+    updated_by: MAYA,
   }
 }
 

@@ -1,5 +1,5 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { addDays, daysBetween, isLate, parseDay, toDay } from './dates'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { addDays, dayOf, daysBetween, fromZonedInput, isLate, parseDay, todayDay, toDay, toZonedInput } from './dates'
 
 describe('parseDay in a time zone behind UTC', () => {
   beforeAll(() => {
@@ -38,5 +38,44 @@ describe('isLate', () => {
   it('is never true for a won or lost deal', () => {
     expect(isLate('won', '2026-11-01', '2026-11-28')).toBe(false)
     expect(isLate('lost', '2026-11-01', '2026-11-28')).toBe(false)
+  })
+})
+
+// Today and the forms' times are the team's (decision 14). This computer is in Los Angeles, the team in Paris.
+describe("the team's day and time, with the browser in Los Angeles", () => {
+  beforeEach(() => {
+    vi.stubEnv('TZ', 'America/Los_Angeles')
+    vi.useFakeTimers({ toFake: ['Date'] })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllEnvs()
+  })
+
+  it('is already tomorrow in Paris late in the evening in UTC', () => {
+    vi.setSystemTime(new Date('2026-11-27T23:30:00Z'))
+    expect(todayDay()).toBe('2026-11-28')
+    vi.setSystemTime(new Date('2026-11-27T22:59:00Z'))
+    expect(todayDay()).toBe('2026-11-27')
+  })
+
+  it("puts each moment on the team's day", () => {
+    expect(dayOf('2026-07-14T22:30:00Z')).toBe('2026-07-15')
+    expect(dayOf('2026-07-14T21:59:00Z')).toBe('2026-07-14')
+  })
+
+  it("starts a form's time at the team's now, and reads a typed one as the team's", () => {
+    expect(toZonedInput('2026-11-27T23:30:00Z')).toBe('2026-11-28T00:30')
+    expect(fromZonedInput('2026-11-28T00:30')).toBe('2026-11-27T23:30:00.000Z')
+    expect(fromZonedInput('2026-07-14T09:00')).toBe('2026-07-14T07:00:00.000Z')
+  })
+
+  it('reads typed times right on the days the clocks change in Paris', () => {
+    expect(fromZonedInput('2026-03-29T01:30')).toBe('2026-03-29T00:30:00.000Z')
+    expect(fromZonedInput('2026-03-29T03:30')).toBe('2026-03-29T01:30:00.000Z')
+    // 2:30 AM on October 25 happens twice; it's the first one.
+    expect(fromZonedInput('2026-10-25T02:30')).toBe('2026-10-25T00:30:00.000Z')
+    expect(fromZonedInput('2026-10-25T03:30')).toBe('2026-10-25T02:30:00.000Z')
   })
 })

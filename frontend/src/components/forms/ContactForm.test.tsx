@@ -1,10 +1,9 @@
 import { screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { Toaster, toast } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Contact, Deal } from '../../api/types'
-import { contact, organization, renderWithData } from '../../test-utils'
+import { contact, organization, renderWithData, user } from '../../test-utils'
 import { ContactForm } from './ContactForm'
 
 afterEach(() => {
@@ -70,12 +69,12 @@ function Page({ editing, organizationId, onSaved }: PageProps) {
 
 async function openForm({ deals = [], ...props }: PageProps = {}) {
   renderWithData(<Page {...props} />, { organizations: [meridian, cobalt], contacts: [dana, raj], deals })
-  await userEvent.click(screen.getByRole('button', { name: 'Open the form' }))
+  await user().click(screen.getByRole('button', { name: 'Open the form' }))
   return screen.getByRole('dialog')
 }
 
 const field = (name: string) => screen.getByLabelText(name) as HTMLInputElement | HTMLSelectElement
-const save = () => userEvent.click(screen.getByRole('button', { name: 'Save' }))
+const save = () => user().click(screen.getByRole('button', { name: 'Save' }))
 
 describe('ContactForm', () => {
   it('adds a contact to the organization it starts with, as a lead', async () => {
@@ -87,8 +86,8 @@ describe('ContactForm', () => {
     expect(field('Organization')).toHaveValue(String(meridian.id))
     expect(field('Status')).toHaveValue('lead')
 
-    await userEvent.type(field('Name'), 'Nina Larsen ')
-    await userEvent.type(field('Email'), 'nina@meridian.com')
+    await user().type(field('Name'), 'Nina Larsen ')
+    await user().type(field('Email'), 'nina@meridian.com')
     await save()
 
     expect(await screen.findByText('Contact saved')).toBeInTheDocument()
@@ -121,8 +120,8 @@ describe('ContactForm', () => {
   it('checks that an email looks like one', async () => {
     serve({})
     await openForm({ organizationId: meridian.id })
-    await userEvent.type(field('Name'), 'Nina Larsen')
-    await userEvent.type(field('Email'), 'nina at meridian')
+    await user().type(field('Name'), 'Nina Larsen')
+    await user().type(field('Email'), 'nina at meridian')
     await save()
     expect(await screen.findByText('Enter an email address like name@example.com.')).toBeInTheDocument()
   })
@@ -135,7 +134,7 @@ describe('ContactForm', () => {
     expect(field('Job title')).toHaveValue('COO')
     expect(field('Status')).toHaveValue('qualified')
 
-    await userEvent.selectOptions(field('Status'), 'customer')
+    await user().selectOptions(field('Status'), 'customer')
     await save()
 
     expect(await screen.findByText('Contact saved')).toBeInTheDocument()
@@ -145,7 +144,7 @@ describe('ContactForm', () => {
   it("won't move a main contact to another organization, and links to their deal", async () => {
     const { requests } = serve({})
     await openForm({ editing: dana, deals: [danasDeal(7, 'Store rollout')] })
-    await userEvent.selectOptions(field('Organization'), String(cobalt.id))
+    await user().selectOptions(field('Organization'), String(cobalt.id))
     await save()
 
     const alert = await screen.findByRole('alert')
@@ -159,7 +158,7 @@ describe('ContactForm', () => {
   it('counts the deals that stop a main contact moving', async () => {
     serve({})
     await openForm({ editing: dana, deals: [danasDeal(7, 'Store rollout'), danasDeal(8, 'Route planning')] })
-    await userEvent.selectOptions(field('Organization'), String(cobalt.id))
+    await user().selectOptions(field('Organization'), String(cobalt.id))
     await save()
     expect(await screen.findByRole('alert')).toHaveTextContent('Dana Whitfield is the main contact on 2 deals')
   })
@@ -167,7 +166,7 @@ describe('ContactForm', () => {
   it('lets a contact with no deals move organization', async () => {
     const { bodyOf } = serve({ 'PATCH /api/contacts/11': () => json(200, raj) })
     await openForm({ editing: raj, deals: [danasDeal(7, 'Store rollout')] })
-    await userEvent.selectOptions(field('Organization'), String(cobalt.id))
+    await user().selectOptions(field('Organization'), String(cobalt.id))
     await save()
     expect(await screen.findByText('Contact saved')).toBeInTheDocument()
     expect(bodyOf('PATCH /api/contacts/11')).toMatchObject({ organization_id: cobalt.id })
@@ -179,7 +178,7 @@ describe('ContactForm', () => {
         json(409, { detail: 'Blocked.', fields: {}, deals: [{ id: 9, name: 'Fleet telematics' }] }),
     })
     await openForm({ editing: dana })
-    await userEvent.selectOptions(field('Organization'), String(cobalt.id))
+    await user().selectOptions(field('Organization'), String(cobalt.id))
     await save()
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('Dana Whitfield is the main contact on 1 deal')
@@ -192,7 +191,7 @@ describe('ContactForm', () => {
         json(422, { detail: 'Check the form.', fields: { phone: 'Keep this to 200 characters or fewer.' } }),
     })
     await openForm({ organizationId: meridian.id })
-    await userEvent.type(field('Name'), 'Nina Larsen')
+    await user().type(field('Name'), 'Nina Larsen')
     await save()
     expect(await screen.findByText('Keep this to 200 characters or fewer.')).toBeInTheDocument()
     expect(field('Phone')).toHaveAttribute('aria-invalid', 'true')
@@ -201,7 +200,7 @@ describe('ContactForm', () => {
   it("shows the backend's other refusals at the top of the form", async () => {
     serve({ 'POST /api/contacts': () => json(404, { detail: "That organization doesn't exist any more." }) })
     await openForm({ organizationId: meridian.id })
-    await userEvent.type(field('Name'), 'Nina Larsen')
+    await user().type(field('Name'), 'Nina Larsen')
     await save()
     expect(await screen.findByRole('alert')).toHaveTextContent("That organization doesn't exist any more.")
   })
@@ -209,17 +208,17 @@ describe('ContactForm', () => {
   it('starts afresh each time it opens, with no old errors', async () => {
     serve({})
     await openForm({ editing: dana, deals: [danasDeal(7, 'Store rollout')] })
-    await userEvent.clear(field('Name'))
-    await userEvent.selectOptions(field('Organization'), String(cobalt.id))
+    await user().clear(field('Name'))
+    await user().selectOptions(field('Organization'), String(cobalt.id))
     await save()
     expect(await screen.findByText('Enter a name.')).toBeInTheDocument()
-    await userEvent.type(field('Name'), 'Dana W')
+    await user().type(field('Name'), 'Dana W')
     await save()
     expect(await screen.findByRole('alert')).toBeInTheDocument()
 
-    await userEvent.keyboard('{Escape}')
+    await user().keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Open the form' }))
+    await user().click(screen.getByRole('button', { name: 'Open the form' }))
 
     expect(field('Name')).toHaveValue('Dana Whitfield')
     expect(field('Organization')).toHaveValue(String(meridian.id))

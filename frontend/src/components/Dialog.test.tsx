@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Dialog } from './Dialog'
+import { user } from '../test-utils'
 
 /** Something inside the dialog that remembers how often it was clicked. */
 function Counter() {
@@ -57,20 +57,20 @@ describe('Dialog', () => {
         <p>The form</p>
       </Dialog>,
     )
-    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
-    await userEvent.keyboard('{Escape}')
+    await user().click(screen.getByRole('button', { name: 'Close' }))
+    await user().keyboard('{Escape}')
     expect(onOpenChange.mock.calls).toEqual([[false], [false]])
   })
 
   it('starts its content afresh each time it opens', async () => {
     render(<Page />)
-    await userEvent.click(screen.getByRole('button', { name: 'Open' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Clicked 0 times' }))
+    await user().click(screen.getByRole('button', { name: 'Open' }))
+    await user().click(screen.getByRole('button', { name: 'Clicked 0 times' }))
     expect(screen.getByRole('button', { name: 'Clicked 1 times' })).toBeInTheDocument()
 
-    await userEvent.keyboard('{Escape}')
+    await user().keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Open' }))
+    await user().click(screen.getByRole('button', { name: 'Open' }))
 
     expect(screen.getByRole('button', { name: 'Clicked 0 times' })).toBeInTheDocument()
   })

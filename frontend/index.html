@@ -4,16 +4,35 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <script>
-      // Opens the page in the mode chosen last time, before the app's code and styles load, so dark mode
-      // never flashes light first (spec 3.13). The key is THEME_KEY in src/lib/theme.ts.
-      try {
-        if (localStorage.getItem('accountable-theme') === 'dark') {
-          document.documentElement.dataset.theme = 'dark'
-          document.documentElement.style.colorScheme = 'dark'
+      // Opens the page in the theme chosen last time, before the app's code and styles load, so dark mode
+      // never flashes light first, the sign-in screen included (spec 3.13). System follows the device's own
+      // setting, now and whenever it changes. The key is THEME_KEY in src/lib/theme.ts, and the menu keeps
+      // the current choice in data-theme-choice on <html>, which this reads when the device changes.
+      ;(function () {
+        var html = document.documentElement
+        var deviceDark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null
+        function apply() {
+          var choice = html.dataset.themeChoice
+          var dark = choice === 'dark' || (choice === 'system' && deviceDark !== null && deviceDark.matches)
+          if (dark) html.dataset.theme = 'dark'
+          else delete html.dataset.theme
+          html.style.colorScheme = dark ? 'dark' : 'light'
         }
-      } catch {
-        // A browser that refuses local storage opens in light mode.
-      }
+        var choice = 'light'
+        try {
+          var stored = localStorage.getItem('accountable-theme')
+          if (stored === 'dark' || stored === 'system') choice = stored
+        } catch (refused) {
+          // A browser that refuses local storage opens in light mode.
+        }
+        html.dataset.themeChoice = choice
+        apply()
+        if (deviceDark !== null) {
+          deviceDark.addEventListener('change', function () {
+            if (html.dataset.themeChoice === 'system') apply()
+          })
+        }
+      })()
     </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Accountable</title>

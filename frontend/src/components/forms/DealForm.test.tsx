@@ -1,11 +1,10 @@
 import { screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { Toaster, toast } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Deal, DealSaved } from '../../api/types'
 import { addDays, todayDay } from '../../lib/dates'
-import { contact, organization, renderWithData } from '../../test-utils'
+import { contact, MAYA, organization, renderWithData, user } from '../../test-utils'
 import { type DealDefaults, DealForm } from './DealForm'
 
 afterEach(() => {
@@ -47,7 +46,7 @@ function renderForm() {
 }
 
 const field = (name: string) => screen.getByLabelText(name) as HTMLInputElement | HTMLSelectElement
-const save = () => userEvent.click(screen.getByRole('button', { name: 'Save' }))
+const save = () => user().click(screen.getByRole('button', { name: 'Save' }))
 
 const storeRollout: Deal = {
   id: 7,
@@ -65,6 +64,8 @@ const storeRollout: Deal = {
   board_position: 0,
   created_at: '2026-11-01T10:00:00Z',
   updated_at: '2026-11-01T10:00:00Z',
+  created_by: MAYA,
+  updated_by: MAYA,
 }
 const saved = (fields: Partial<DealSaved> = {}): DealSaved => ({ ...storeRollout, new_customer_name: null, ...fields })
 
@@ -86,16 +87,16 @@ const everyone = { organizations: [meridian, cobalt, quiet], contacts: [dana, ra
 
 async function openForm(props: PageProps = {}, seed: Parameters<typeof renderWithData>[1] = everyone) {
   renderWithData(<Page {...props} />, seed)
-  await userEvent.click(screen.getByRole('button', { name: 'Open the form' }))
+  await user().click(screen.getByRole('button', { name: 'Open the form' }))
   return screen.getByRole('dialog')
 }
 
 /** Fills in everything a new deal needs at Meridian, with Dana as its main contact. */
 async function fillNewDeal() {
-  await userEvent.type(field('Name'), ' Route planning licences ')
-  await userEvent.selectOptions(field('Organization'), String(meridian.id))
-  await userEvent.selectOptions(field('Main contact'), String(dana.id))
-  await userEvent.type(field('Value (USD)'), '$96,000')
+  await user().type(field('Name'), ' Route planning licences ')
+  await user().selectOptions(field('Organization'), String(meridian.id))
+  await user().selectOptions(field('Main contact'), String(dana.id))
+  await user().type(field('Value (USD)'), '$96,000')
 }
 
 describe('DealForm', () => {
@@ -108,15 +109,15 @@ describe('DealForm', () => {
 
   it('fills in the probability when a stage is chosen', async () => {
     renderForm()
-    await userEvent.selectOptions(field('Stage'), 'proposal')
+    await user().selectOptions(field('Stage'), 'proposal')
     expect(field('Probability (%)')).toHaveValue('50')
-    await userEvent.selectOptions(field('Stage'), 'negotiation')
+    await user().selectOptions(field('Stage'), 'negotiation')
     expect(field('Probability (%)')).toHaveValue('80')
   })
 
   it('fills in today and locks 100% when Won is chosen', async () => {
     renderForm()
-    await userEvent.selectOptions(field('Stage'), 'won')
+    await user().selectOptions(field('Stage'), 'won')
     expect(field('Probability (%)')).toHaveValue('100')
     expect(field('Probability (%)')).toHaveAttribute('readonly')
     expect(field('Close date')).toHaveValue(todayDay())
@@ -124,7 +125,7 @@ describe('DealForm', () => {
 
   it('offers only the organization’s contacts', async () => {
     renderForm()
-    await userEvent.selectOptions(field('Organization'), String(meridian.id))
+    await user().selectOptions(field('Organization'), String(meridian.id))
     const options = within(field('Main contact') as HTMLSelectElement)
       .getAllByRole('option')
       .map((o) => o.textContent)
@@ -133,25 +134,25 @@ describe('DealForm', () => {
 
   it('clears the main contact when the organization changes', async () => {
     renderForm()
-    await userEvent.selectOptions(field('Organization'), String(meridian.id))
-    await userEvent.selectOptions(field('Main contact'), String(dana.id))
+    await user().selectOptions(field('Organization'), String(meridian.id))
+    await user().selectOptions(field('Main contact'), String(dana.id))
     expect(field('Main contact')).toHaveValue(String(dana.id))
-    await userEvent.selectOptions(field('Organization'), String(cobalt.id))
+    await user().selectOptions(field('Organization'), String(cobalt.id))
     expect(field('Main contact')).toHaveValue('')
   })
 
   it('says to add a contact first when the organization has none', async () => {
     renderForm()
-    await userEvent.selectOptions(field('Organization'), String(quiet.id))
+    await user().selectOptions(field('Organization'), String(quiet.id))
     expect(screen.getByText('Add a contact to this organization first.')).toBeInTheDocument()
   })
 
   it('refuses to save without a main contact, with its message', async () => {
     renderForm()
-    await userEvent.type(field('Name'), 'Route planning licences')
-    await userEvent.selectOptions(field('Organization'), String(meridian.id))
-    await userEvent.type(field('Value (USD)'), '96000')
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await user().type(field('Name'), 'Route planning licences')
+    await user().selectOptions(field('Organization'), String(meridian.id))
+    await user().type(field('Value (USD)'), '96000')
+    await user().click(screen.getByRole('button', { name: 'Save' }))
     expect(await screen.findByText('Choose a main contact.')).toBeInTheDocument()
   })
 
@@ -181,7 +182,7 @@ describe('DealForm', () => {
     serve({ 'POST /api/deals': () => json(200, saved({ stage: 'won', new_customer_name: 'Dana Whitfield' })) })
     await openForm()
     await fillNewDeal()
-    await userEvent.selectOptions(field('Stage'), 'won')
+    await user().selectOptions(field('Stage'), 'won')
     await save()
     expect(await screen.findByText('Marked as won. Dana Whitfield is now a customer.')).toBeInTheDocument()
   })
@@ -197,8 +198,8 @@ describe('DealForm', () => {
     expect(field('Probability (%)')).toHaveValue('60')
     expect(field('Expected close date')).toHaveValue('2099-03-01')
 
-    await userEvent.clear(field('Probability (%)'))
-    await userEvent.type(field('Probability (%)'), '65')
+    await user().clear(field('Probability (%)'))
+    await user().type(field('Probability (%)'), '65')
     await save()
 
     expect(await screen.findByText('Deal saved')).toBeInTheDocument()
@@ -224,7 +225,7 @@ describe('DealForm', () => {
   it('waits for the contacts before saying an organization has none', async () => {
     serve({ 'GET /api/contacts': () => new Promise<Response>(() => {}) })
     await openForm({}, { organizations: everyone.organizations })
-    await userEvent.selectOptions(field('Organization'), String(quiet.id))
+    await user().selectOptions(field('Organization'), String(quiet.id))
     expect(screen.queryByText('Add a contact to this organization first.')).not.toBeInTheDocument()
     expect(field('Main contact')).toHaveValue('')
   })
@@ -233,10 +234,10 @@ describe('DealForm', () => {
     const { requests } = serve({})
     await openForm()
     await fillNewDeal()
-    await userEvent.clear(field('Value (USD)'))
-    await userEvent.type(field('Value (USD)'), '200,000,000')
-    await userEvent.clear(field('Probability (%)'))
-    await userEvent.type(field('Probability (%)'), '150')
+    await user().clear(field('Value (USD)'))
+    await user().type(field('Value (USD)'), '200,000,000')
+    await user().clear(field('Probability (%)'))
+    await user().type(field('Probability (%)'), '150')
     await save()
     expect(await screen.findByText('Enter a value from $0 to $100,000,000.')).toBeInTheDocument()
     expect(screen.getByText('Enter a probability from 0 to 100.')).toBeInTheDocument()
@@ -247,10 +248,10 @@ describe('DealForm', () => {
     serve({})
     await openForm()
     await fillNewDeal()
-    await userEvent.selectOptions(field('Stage'), 'won')
+    await user().selectOptions(field('Stage'), 'won')
     expect(screen.getByText('Always 100% when won')).toBeInTheDocument()
-    await userEvent.clear(field('Close date'))
-    await userEvent.type(field('Close date'), addDays(today, 3))
+    await user().clear(field('Close date'))
+    await user().type(field('Close date'), addDays(today, 3))
     await save()
     expect(await screen.findByText("A won or lost deal can't close in the future.")).toBeInTheDocument()
   })
@@ -259,11 +260,11 @@ describe('DealForm', () => {
     serve({})
     await openForm()
     await fillNewDeal()
-    await userEvent.clear(field('Probability (%)'))
-    await userEvent.type(field('Probability (%)'), '150')
+    await user().clear(field('Probability (%)'))
+    await user().type(field('Probability (%)'), '150')
     await save()
     expect(await screen.findByText('Enter a probability from 0 to 100.')).toBeInTheDocument()
-    await userEvent.selectOptions(field('Stage'), 'qualified')
+    await user().selectOptions(field('Stage'), 'qualified')
     expect(field('Probability (%)')).toHaveValue('20')
     expect(screen.queryByText('Enter a probability from 0 to 100.')).not.toBeInTheDocument()
   })
@@ -290,12 +291,12 @@ describe('DealForm', () => {
   it('starts afresh each time it opens, with no old errors', async () => {
     serve({ 'PATCH /api/deals/7': () => json(409, { detail: 'That deal has changed.' }) })
     await openForm({ editing: storeRollout })
-    await userEvent.selectOptions(field('Stage'), 'negotiation')
+    await user().selectOptions(field('Stage'), 'negotiation')
     await save()
     expect(await screen.findByRole('alert')).toHaveTextContent('That deal has changed.')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Open the form' }))
+    await user().click(screen.getByRole('button', { name: 'Cancel' }))
+    await user().click(screen.getByRole('button', { name: 'Open the form' }))
 
     expect(field('Stage')).toHaveValue('proposal')
     expect(field('Probability (%)')).toHaveValue('60')

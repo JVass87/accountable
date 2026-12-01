@@ -1,4 +1,4 @@
-"""The sample data (spec 3.11), the reset command's question (spec 2), and seeding on start."""
+"""The sample data (spec 3.11), its made-up teammates (decision 11), and the reset command (spec 2)."""
 
 from collections import Counter
 from datetime import UTC, date, datetime, timedelta
@@ -6,29 +6,34 @@ from itertools import pairwise
 
 import pytest
 from accountable import seed
-from accountable.db import create_schema, make_engine
-from accountable.main import create_app
+from accountable.db import make_engine
+from accountable.sample_data import TEAMMATES
 from accountable.seed import load_sample_data
+from accountable.services.timelines import organization_timeline
 from accountable.stages import OPEN_STAGES
-from accountable.tables import activities, contacts, deals, organizations
-from fastapi.testclient import TestClient
+from accountable.tables import activities, contacts, deals, organizations, users
 from sqlalchemy import func, select
 
-from .conftest import make_client, ok
+from .conftest import NOW, PERSON, make_client, ok, quick_engine
 
 # The 27th, the 1st, the 15th, the 31st, and the 1st after a short February.
 LOAD_DAYS = [date(2026, 11, 27), date(2026, 12, 1), date(2026, 12, 15), date(2026, 12, 31), date(2027, 3, 1)]
 
 
-@pytest.fixture(params=LOAD_DAYS, ids=lambda d: d.isoformat())
-def loaded(request, engine):
+@pytest.fixture(scope="module", params=LOAD_DAYS, ids=lambda d: d.isoformat())
+def loaded(request, tmp_path_factory):
+    """The sample data loaded on one day, once for the module: these tests only read it."""
     today = request.param
     now = datetime(today.year, today.month, today.day, 15, 0, tzinfo=UTC)
-    load_sample_data(engine, today, now)
+    engine = quick_engine(tmp_path_factory.mktemp("seed") / "sample.db")
+    with engine.begin() as conn:
+        load_sample_data(conn, today, now)
     with engine.connect() as conn:
         data = {
+            "engine": engine,
             "today": today,
             "now": now,
+            "users": [dict(r._mapping) for r in conn.execute(select(users))],
             "organizations": [dict(r._mapping) for r in conn.execute(select(organizations))],
             "contacts": [dict(r._mapping) for r in conn.execute(select(contacts))],
             "deals": [dict(r._mapping) for r in conn.execute(select(deals))],
@@ -37,7 +42,8 @@ def loaded(request, engine):
                 for r in conn.execute(select(activities).order_by(activities.c.occurred_at, activities.c.id))
             ],
         }
-    return data
+    yield data
+    engine.dispose()
 
 
 def closed_within(data, stage, days):
@@ -165,10 +171,11 @@ def test_activities_are_in_the_past_and_logged_ones_in_the_last_90_days(loaded):
     assert 160 <= len(loaded["activities"]) <= 230
 
 
-def test_every_organization_has_a_timeline(loaded, engine):
-    with make_client(engine, loaded["today"], loaded["now"]) as client:
+def test_every_organization_has_a_timeline(loaded):
+    # Straight from the service: the API's part is tested elsewhere, and 17 requests a day are slow.
+    with loaded["engine"].connect() as conn:
         for organization in loaded["organizations"]:
-            assert ok(client.get(f"/api/organizations/{organization['id']}/timeline"))
+            assert organization_timeline(conn, organization["id"])
 
 
 def test_loading_twice_gives_the_same_records(engine):
@@ -181,10 +188,60 @@ def test_loading_twice_gives_the_same_records(engine):
                 for t in (organizations, contacts, deals, activities)
             ]
 
-    load_sample_data(engine, today, now)
-    first = snapshot()
-    load_sample_data(engine, today, now)
+    for _ in range(2):
+        with engine.begin() as conn:
+            load_sample_data(conn, today, now)
+        if _ == 0:
+            first = snapshot()
     assert snapshot() == first
+
+
+# ---------- Who added and changed each record (decision 11) ----------
+
+
+def records(data):
+    return [*data["organizations"], *data["contacts"], *data["deals"], *data["activities"]]
+
+
+def test_the_three_made_up_teammates(loaded):
+    assert {(u["email"], u["full_name"]) for u in loaded["users"]} == {
+        ("maya.ito@example.com", "Maya Ito"),
+        ("jordan.hayes@example.com", "Jordan Hayes"),
+        ("leo.martins@example.com", "Leo Martins"),
+    }
+
+
+def test_every_record_was_added_and_last_changed_by_a_teammate(loaded):
+    teammates = {t.id for t in TEAMMATES}
+    for record in records(loaded):
+        assert record["created_by"] in teammates and record["updated_by"] in teammates
+        assert record["created_at"] <= record["updated_at"] <= loaded["now"]
+
+
+def test_each_teammate_added_some_of_every_kind_of_record(loaded):
+    for kind in ("organizations", "contacts", "deals", "activities"):
+        assert {r["created_by"] for r in loaded[kind]} == {t.id for t in TEAMMATES}
+
+
+def test_some_records_were_last_changed_by_someone_else(loaded):
+    for kind in ("organizations", "contacts"):
+        changed = [r for r in loaded[kind] if r["updated_by"] != r["created_by"]]
+        assert changed and all(r["updated_at"] > r["created_at"] for r in changed)
+
+
+def test_a_deals_stage_changes_are_all_by_whoever_added_it(loaded):
+    added_by = {d["id"]: d["created_by"] for d in loaded["deals"]}
+    for entry in loaded["activities"]:
+        if entry["kind"] == "stage_change":
+            assert entry["created_by"] == entry["updated_by"] == added_by[entry["deal_id"]]
+
+
+def test_loading_leaves_people_alone(engine):
+    with make_client(engine) as client:
+        ok(client.get("/api/me"))
+    with engine.begin() as conn:
+        load_sample_data(conn, date(2026, 11, 27), NOW)
+        assert PERSON["id"] in set(conn.scalars(select(users.c.id)))
 
 
 # ---------- The reset command ----------
@@ -192,14 +249,13 @@ def test_loading_twice_gives_the_same_records(engine):
 
 @pytest.fixture
 def seed_db(tmp_path, monkeypatch):
-    """A database at ACCOUNTABLE_DB with one record of the user's own."""
-    path = tmp_path / "user.db"
+    """A test-mode database at ACCOUNTABLE_DB with one record of the tests' own."""
+    path = tmp_path / "e2e.db"
+    monkeypatch.setenv("ACCOUNTABLE_TESTING", "1")
     monkeypatch.setenv("ACCOUNTABLE_DB", str(path))
-    engine = make_engine(path)
-    create_schema(engine)
-    with engine.begin() as conn:
-        now = datetime.now(UTC)
-        conn.execute(organizations.insert().values(name="My own company", created_at=now, updated_at=now))
+    engine = quick_engine(path)
+    with make_client(engine) as client:
+        ok(client.post("/api/organizations", json={"name": "My own company"}), 201)
     yield engine
     engine.dispose()
 
@@ -214,7 +270,7 @@ def test_anything_but_yes_cancels_and_changes_nothing(seed_db, monkeypatch, caps
     monkeypatch.setattr("builtins.input", lambda prompt: print(prompt, end="") or answer)
     assert seed.main([]) == 0
     out = capsys.readouterr().out
-    assert "This replaces every change you've made with the sample data. Type yes to continue:" in out
+    assert f"This replaces the test data in {seed_db.url.database} with the sample data. Type yes to continue:" in out
     assert "Cancelled. Nothing was changed." in out
     assert organization_names(seed_db) == {"My own company"}
 
@@ -247,8 +303,27 @@ def test_dash_dash_yes_skips_the_question(seed_db, monkeypatch):
     assert "Larkspur Learning" in organization_names(seed_db)
 
 
+def test_the_question_names_the_test_file_from_the_repo(monkeypatch):
+    monkeypatch.delenv("ACCOUNTABLE_DB", raising=False)
+    assert seed.question(seed.db_path()) == (
+        "This replaces the test data in data/e2e.db with the sample data. Type yes to continue: "
+    )
+
+
+def test_outside_test_mode_it_refuses_and_changes_nothing(seed_db, monkeypatch, capsys):
+    monkeypatch.delenv("ACCOUNTABLE_TESTING")
+    monkeypatch.setattr("builtins.input", lambda _prompt: "yes")
+    assert seed.main(["--yes"]) == 1
+    assert capsys.readouterr().out.strip() == (
+        "npm run seed resets only the test data, with ACCOUNTABLE_TESTING=1. "
+        "It never replaces your team's data on Supabase."
+    )
+    assert organization_names(seed_db) == {"My own company"}
+
+
 def test_the_seed_creates_a_database_that_doesnt_exist_yet(tmp_path, monkeypatch):
-    path = tmp_path / "new" / "accountable.db"
+    path = tmp_path / "new" / "e2e.db"
+    monkeypatch.setenv("ACCOUNTABLE_TESTING", "1")
     monkeypatch.setenv("ACCOUNTABLE_DB", str(path))
     assert seed.main(["--yes"]) == 0
     engine = make_engine(path)
@@ -256,19 +331,7 @@ def test_the_seed_creates_a_database_that_doesnt_exist_yet(tmp_path, monkeypatch
     engine.dispose()
 
 
-# ---------- Startup ----------
-
-
-def test_a_new_database_is_seeded_on_start(tmp_path):
-    engine = make_engine(tmp_path / "fresh.db")
-    with TestClient(create_app(engine)) as client:
-        assert len(ok(client.get("/api/organizations"))) >= 14
-    engine.dispose()
-
-
-def test_a_database_with_tables_but_no_records_isnt_seeded(engine):
-    with TestClient(create_app(engine)) as client:
-        assert ok(client.get("/api/organizations")) == []
+# ---------- The test reset ----------
 
 
 def test_the_testing_reset_reloads_the_sample_data(engine, monkeypatch):

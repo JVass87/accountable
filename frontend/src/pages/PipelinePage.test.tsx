@@ -1,12 +1,12 @@
 import { act, fireEvent, screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { Route, Routes, useParams } from 'react-router'
 import { Toaster, toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Deal, Pipeline, StageKey } from '../api/types'
 import { STAGE_KEYS, usualProbability } from '../lib/stages'
-import { contact, organization, renderWithData } from '../test-utils'
+import { contact, MAYA, organization, renderWithData, user } from '../test-utils'
 import { PipelinePage } from './PipelinePage'
+import { TestSession } from '../auth/test-session'
 
 // ---------- A fake backend ----------
 
@@ -67,6 +67,8 @@ function deal(id: number, name: string, stage: StageKey, fields: Partial<Deal> =
     board_position: 0,
     created_at: stamp,
     updated_at: stamp,
+    created_by: MAYA,
+    updated_by: MAYA,
     ...fields,
   }
 }
@@ -126,13 +128,13 @@ function renderPipeline(board: Pipeline = BOARD, routes: Record<string, Handler>
     ...routes,
   })
   renderWithData(
-    <>
+    <TestSession>
       <Routes>
         <Route path="/" element={<PipelinePage />} />
         <Route path="/deals/:id" element={<DealOpened />} />
       </Routes>
       <Toaster />
-    </>,
+    </TestSession>,
     { organizations: [meridian], contacts: [dana] },
   )
   return { moves: () => sent.filter((request) => request.method === 'POST') }
@@ -336,7 +338,7 @@ describe('PipelinePage', () => {
 
   it('opens the deal on a click', async () => {
     renderPipeline()
-    await userEvent.click(await screen.findByRole('button', { name: 'Store rollout, 40 sites, Bluestem Retail' }))
+    await user().click(await screen.findByRole('button', { name: 'Store rollout, 40 sites, Bluestem Retail' }))
     expect(screen.getByRole('heading', { name: 'Deal 5' })).toBeInTheDocument()
   })
 
@@ -344,16 +346,16 @@ describe('PipelinePage', () => {
     renderPipeline()
     const campusCard = await screen.findByRole('button', { name: 'Campus licence, 2 years, Larkspur Learning' })
     act(() => campusCard.focus())
-    await userEvent.keyboard('{Enter}')
+    await user().keyboard('{Enter}')
     expect(screen.getByRole('heading', { name: 'Deal 2' })).toBeInTheDocument()
   })
 
   it('“Add deal” in a column opens the form at that stage, and Cancel closes it', async () => {
     renderPipeline()
-    await userEvent.click(await screen.findByRole('button', { name: 'Add deal in Proposal' }))
+    await user().click(await screen.findByRole('button', { name: 'Add deal in Proposal' }))
     const form = screen.getByRole('dialog', { name: 'Add deal' })
     expect(within(form).getByLabelText('Stage')).toHaveValue('proposal')
-    await userEvent.click(within(form).getByRole('button', { name: 'Cancel' }))
+    await user().click(within(form).getByRole('button', { name: 'Cancel' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 })
@@ -362,7 +364,7 @@ describe('PipelinePage', () => {
 async function pickUp(name: string, organization: string) {
   const picked = await screen.findByRole('button', { name: `${name}, ${organization}` })
   act(() => picked.focus())
-  await userEvent.keyboard('[Space]')
+  await user().keyboard('[Space]')
 }
 
 const saved = (deal: Deal, newCustomer: string | null = null) => ok({ ...deal, new_customer_name: newCustomer })
@@ -372,8 +374,8 @@ describe('moving a card with the keyboard', () => {
     const { moves } = renderPipeline(BOARD, { 'POST /api/deals/1/move': heldAnswer().handler })
     const said = await listenToAnnouncements()
     await pickUp('Patient portal licences', 'Harbor Point Health')
-    await userEvent.keyboard('[ArrowRight]')
-    await userEvent.keyboard('[Space]')
+    await user().keyboard('[ArrowRight]')
+    await user().keyboard('[Space]')
 
     expect(said).toEqual(
       expect.arrayContaining([
@@ -409,8 +411,8 @@ describe('moving a card with the keyboard', () => {
       'POST /api/deals/1/move': answer.handler,
     })
     await pickUp('Patient portal licences', 'Harbor Point Health')
-    await userEvent.keyboard('[ArrowRight]')
-    await userEvent.keyboard('[Space]')
+    await user().keyboard('[ArrowRight]')
+    await user().keyboard('[Space]')
 
     expect(columnFigures('New')).toEqual({ total: '$30,000', expected: '$1,500' })
     expect(columnFigures('Qualified')).toEqual({ total: '$180,000', expected: '$36,000' })
@@ -431,8 +433,8 @@ describe('moving a card with the keyboard', () => {
     const { moves } = renderPipeline(BOARD, { 'POST /api/deals/7/move': heldAnswer().handler })
     const said = await listenToAnnouncements()
     await pickUp('Mobile banking licences', 'Tidewater Credit Union')
-    await userEvent.keyboard('[ArrowRight]')
-    await userEvent.keyboard('[Space]')
+    await user().keyboard('[ArrowRight]')
+    await user().keyboard('[Space]')
     expect(said).toContain('Mobile banking licences was dropped in Lost, position 1 of 1.')
     expect(cardsIn('Lost')).toEqual(['Mobile banking licences, Tidewater Credit Union'])
     expect(moves()).toEqual([
@@ -443,8 +445,8 @@ describe('moving a card with the keyboard', () => {
   it('Up and Down move the card within its column', async () => {
     const { moves } = renderPipeline(BOARD, { 'POST /api/deals/2/move': heldAnswer().handler })
     await pickUp('Campus licence, 2 years', 'Larkspur Learning')
-    await userEvent.keyboard('[ArrowUp]')
-    await userEvent.keyboard('[Space]')
+    await user().keyboard('[ArrowUp]')
+    await user().keyboard('[Space]')
     expect(cardsIn('New')).toEqual([
       'Campus licence, 2 years, Larkspur Learning',
       'Patient portal licences, Harbor Point Health',
@@ -457,11 +459,11 @@ describe('moving a card with the keyboard', () => {
     const { moves } = renderPipeline(pipeline({ new: [portal, campus], lost: [lostDeal] }))
     const said = await listenToAnnouncements()
     await pickUp('Patient portal licences', 'Harbor Point Health')
-    await userEvent.keyboard('[ArrowLeft]')
-    await userEvent.keyboard('[Space]')
+    await user().keyboard('[ArrowLeft]')
+    await user().keyboard('[Space]')
     await pickUp('Kiosk pilot', 'Kestrel Foods')
-    await userEvent.keyboard('[ArrowRight]')
-    await userEvent.keyboard('[Space]')
+    await user().keyboard('[ArrowRight]')
+    await user().keyboard('[Space]')
     expect(said).toEqual(
       expect.arrayContaining([
         'Patient portal licences was dropped in New, position 1 of 2.',
@@ -476,8 +478,8 @@ describe('moving a card with the keyboard', () => {
     const { moves } = renderPipeline()
     const said = await listenToAnnouncements()
     await pickUp('Patient portal licences', 'Harbor Point Health')
-    await userEvent.keyboard('[ArrowRight]')
-    await userEvent.keyboard('[Escape]')
+    await user().keyboard('[ArrowRight]')
+    await user().keyboard('[Escape]')
     expect(said).toContain('Cancelled. Patient portal licences is back where it was.')
     expect(cardsIn('New')).toEqual([
       'Patient portal licences, Harbor Point Health',
@@ -491,8 +493,8 @@ describe('moving a card with the keyboard', () => {
       'POST /api/deals/1/move': { status: 409, body: { detail: 'That move was refused.', fields: {} } },
     })
     await pickUp('Patient portal licences', 'Harbor Point Health')
-    await userEvent.keyboard('[ArrowRight]')
-    await userEvent.keyboard('[Space]')
+    await user().keyboard('[ArrowRight]')
+    await user().keyboard('[Space]')
     expect(await screen.findByText('The card went back where it was. That move was refused.')).toBeInTheDocument()
     expect(cardsIn('New')).toEqual([
       'Patient portal licences, Harbor Point Health',
@@ -506,20 +508,20 @@ describe('moving a card with the keyboard', () => {
       'POST /api/deals/6/move': saved({ ...planning, stage: 'won', probability: 100 }, 'Dana Whitfield'),
     })
     await pickUp('Route planning licences', 'Meridian Logistics')
-    await userEvent.keyboard('[ArrowRight]')
-    await userEvent.keyboard('[Space]')
+    await user().keyboard('[ArrowRight]')
+    await user().keyboard('[Space]')
     expect(await screen.findByText('Marked as won. Dana Whitfield is now a customer.')).toBeInTheDocument()
   })
 
   it('Enter just after a drop doesn’t open the deal, but a moment later it does', async () => {
     renderPipeline()
     await pickUp('Patient portal licences', 'Harbor Point Health')
-    await userEvent.keyboard('[Space]')
-    await userEvent.keyboard('{Enter}')
+    await user().keyboard('[Space]')
+    await user().keyboard('{Enter}')
     expect(screen.queryByRole('heading', { name: 'Deal 1' })).not.toBeInTheDocument()
 
     vi.setSystemTime(Date.now() + 1_000)
-    await userEvent.keyboard('{Enter}')
+    await user().keyboard('{Enter}')
     expect(screen.getByRole('heading', { name: 'Deal 1' })).toBeInTheDocument()
   })
 })

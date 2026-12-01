@@ -1,15 +1,20 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { setTeamTimeZone } from './dates'
 import {
   dayHeading,
+  displayName,
   followUpLabel,
   followUpState,
+  formatDateTime,
   formatDay,
   formatShortDay,
   formatTime,
+  formatToday,
   initials,
   joinCounts,
   monthName,
   percent,
+  personInitials,
   relativeTime,
   usd,
   usdShort,
@@ -38,23 +43,57 @@ describe('money', () => {
   })
 })
 
-describe('dates and times', () => {
+// Times are the team's (decision 14), wherever this computer is: here it's in Los Angeles, and the team in Paris.
+describe("dates and times, in the team's time zone", () => {
+  beforeAll(() => vi.stubEnv('TZ', 'America/Los_Angeles'))
+  afterAll(() => vi.unstubAllEnvs())
+
   it('shows dates and times the same way everywhere', () => {
     expect(formatDay('2026-11-27')).toBe('Nov 27, 2026')
     expect(formatShortDay('2026-12-02')).toBe('Dec 2')
-    expect(formatTime(new Date(2026, 10, 27, 14, 5))).toBe('2:05 PM')
-    expect(formatTime(new Date(2026, 10, 27, 9, 30))).toBe('9:30 AM')
+    // Paris is an hour ahead of UTC in winter, and two in summer.
+    expect(formatTime('2026-11-27T13:05:00Z')).toBe('2:05 PM')
+    expect(formatTime(new Date('2026-07-14T07:30:00Z'))).toBe('9:30 AM')
+    expect(formatDateTime('2026-11-27T23:30:00Z')).toBe('Nov 28, 2026, 12:30 AM')
+  })
+
+  it('shows times right on the days the clocks change in Paris', () => {
+    // Summer time starts at 2 AM on March 29, 2026, and ends at 3 AM on October 25.
+    expect(formatTime('2026-03-29T00:59:00Z')).toBe('1:59 AM')
+    expect(formatTime('2026-03-29T01:00:00Z')).toBe('3:00 AM')
+    expect(formatTime('2026-10-25T00:30:00Z')).toBe('2:30 AM')
+    expect(formatTime('2026-10-25T01:30:00Z')).toBe('2:30 AM')
+  })
+
+  it('says what today is for the team, in the band and on the dashboard', () => {
+    const lateInUtc = new Date('2026-11-27T23:30:00Z')
+    expect(formatToday('short', lateInUtc)).toBe('Sat, Nov 28, 2026')
+    expect(formatToday('long', lateInUtc)).toBe('Saturday, November 28, 2026')
+  })
+
+  it('follows the time zone that /api/config gives', () => {
+    setTeamTimeZone('America/New_York')
+    expect(formatToday('short', new Date('2026-11-28T03:00:00Z'))).toBe('Fri, Nov 27, 2026')
+    expect(formatTime('2026-11-27T19:05:00Z')).toBe('2:05 PM')
+    setTeamTimeZone('Europe/Paris')
   })
 
   it('says how long ago something happened', () => {
-    const now = new Date(2026, 10, 27, 15, 0)
+    const now = new Date('2026-11-27T14:00:00Z') // 3 PM in Paris
     const ago = (minutes: number) => new Date(now.getTime() - minutes * 60_000).toISOString()
     expect(relativeTime(ago(0), now)).toBe('Just now')
     expect(relativeTime(ago(25), now)).toBe('25 min ago')
     expect(relativeTime(ago(185), now)).toBe('3 hr ago')
-    expect(relativeTime(new Date(2026, 10, 26, 18, 0).toISOString(), now)).toBe('Yesterday')
-    expect(relativeTime(new Date(2026, 10, 25, 18, 0).toISOString(), now)).toBe('2 days ago')
-    expect(relativeTime(new Date(2026, 10, 2, 18, 0).toISOString(), now)).toBe('Nov 2, 2026')
+    expect(relativeTime('2026-11-26T17:00:00Z', now)).toBe('Yesterday')
+    expect(relativeTime('2026-11-25T17:00:00Z', now)).toBe('2 days ago')
+    expect(relativeTime('2026-11-02T17:00:00Z', now)).toBe('Nov 2, 2026')
+  })
+
+  it("counts days by the team's midnight, not this computer's", () => {
+    const justAfterMidnightInParis = new Date('2026-11-27T23:10:00Z')
+    // 11:50 PM in Paris the day before, though the same afternoon in Los Angeles.
+    expect(relativeTime('2026-11-27T22:50:00Z', justAfterMidnightInParis)).toBe('20 min ago')
+    expect(relativeTime('2026-11-27T20:00:00Z', justAfterMidnightInParis)).toBe('Yesterday')
   })
 
   it('names months', () => {
@@ -112,5 +151,22 @@ describe('words', () => {
     expect(initials('Dana Whitfield')).toBe('DW')
     expect(initials("Liam O'Neill")).toBe('LO')
     expect(initials('Cher')).toBe('C')
+  })
+})
+
+describe('people', () => {
+  const dana = { email: 'dana@example.com', full_name: 'Dana Whitfield' }
+
+  it('names a person by their full name, or their email address', () => {
+    expect(displayName(dana)).toBe('Dana Whitfield')
+    expect(displayName({ email: 'dana@example.com', full_name: null })).toBe('dana@example.com')
+    expect(displayName({ email: 'dana@example.com', full_name: '  ' })).toBe('dana@example.com')
+  })
+
+  it("takes the initials from the first and last words of the name, or the email's first letter", () => {
+    expect(personInitials(dana)).toBe('DW')
+    expect(personInitials({ email: 'p@example.com', full_name: 'Prince' })).toBe('P')
+    expect(personInitials({ email: 'a@example.com', full_name: 'Ana María de la Cruz' })).toBe('AC')
+    expect(personInitials({ email: 'sam@example.com', full_name: null })).toBe('S')
   })
 })

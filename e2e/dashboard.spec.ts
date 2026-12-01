@@ -99,3 +99,12 @@ test('the charts show the last 12 months and the funnel', async ({ page }) => {
   await expect(steps.first()).toContainText('New')
   await expect(steps.last()).toContainText('Won')
 })
+
+test('recent activity shows who added each entry', async ({ page }) => {
+  await page.goto('/')
+  const entries = page.getByRole('region', { name: 'Recent activity' }).getByRole('listitem')
+  await expect(entries).toHaveCount(10)
+  for (const entry of await entries.all()) {
+    await expect(entry).toContainText(/by (Maya Ito|Jordan Hayes|Leo Martins)/)
+  }
+})

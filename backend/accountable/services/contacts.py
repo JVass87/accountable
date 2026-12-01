@@ -1,6 +1,6 @@
 """Contacts: list, get, create, update, delete-check and delete (spec 3.1, 3.6 and decision 3)."""
 
-from datetime import date, datetime
+from datetime import date
 from typing import Any
 
 from sqlalchemy import ColumnElement, Connection, delete, func, select, update
@@ -8,8 +8,10 @@ from sqlalchemy import ColumnElement, Connection, delete, func, select, update
 from ..db import insert_row
 from ..errors import AppError, invalid, not_found
 from ..schemas import ContactCreate, ContactUpdate
+from ..stamp import Stamp
 from ..tables import activities, contacts, deals, organizations
 from . import deals as deal_service
+from .users import join_people
 
 REQUIRED_ON_UPDATE = {
     "name": "Enter a name.",
@@ -19,9 +21,10 @@ REQUIRED_ON_UPDATE = {
 
 
 def _contact_query() -> Any:
-    return select(contacts, organizations.c.name.label("organization_name")).select_from(
-        contacts.join(organizations, organizations.c.id == contacts.c.organization_id)
+    from_, people = join_people(
+        contacts, contacts.join(organizations, organizations.c.id == contacts.c.organization_id)
     )
+    return select(contacts, organizations.c.name.label("organization_name"), *people).select_from(from_)
 
 
 def list_contacts(conn: Connection, *where: ColumnElement[bool]) -> list[dict[str, Any]]:
@@ -57,15 +60,13 @@ def _deal_count(n: int) -> str:
     return "1 deal" if n == 1 else f"{n} deals"
 
 
-def create_contact(conn: Connection, body: ContactCreate, today: date, now: datetime) -> dict[str, Any]:
+def create_contact(conn: Connection, body: ContactCreate, today: date, stamp: Stamp) -> dict[str, Any]:
     _require_organization(conn, body.organization_id)
-    contact_id = insert_row(conn, contacts, **body.model_dump(), created_at=now, updated_at=now)
+    contact_id = insert_row(conn, contacts, **body.model_dump(), **stamp.added())
     return get_contact(conn, contact_id, today)
 
 
-def update_contact(
-    conn: Connection, contact_id: int, body: ContactUpdate, today: date, now: datetime
-) -> dict[str, Any]:
+def update_contact(conn: Connection, contact_id: int, body: ContactUpdate, today: date, stamp: Stamp) -> dict[str, Any]:
     contact = _find(conn, contact_id)
     data = body.model_dump(exclude_unset=True)
     for field, message in REQUIRED_ON_UPDATE.items():
@@ -82,7 +83,7 @@ def update_contact(
             )
             raise AppError(409, message, {"organization_id": message}, deals=blocking)
 
-    conn.execute(update(contacts).where(contacts.c.id == contact_id).values(**data, updated_at=now))
+    conn.execute(update(contacts).where(contacts.c.id == contact_id).values(**data, **stamp.changed()))
     return get_contact(conn, contact_id, today)
 
 

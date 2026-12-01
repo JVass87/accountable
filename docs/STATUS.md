@@ -2,7 +2,9 @@
 
 ## How to run
 
-Accountable runs on your own computer. You install two free programs once, Node.js and uv, and after that you start it with one command.
+Accountable is shared by a small team on the web. Its sign-in and its data are on Supabase, and Render serves it. The person who looks after Accountable sets both up once, following the steps below, and adds each teammate. Everyone else just opens its address and signs in.
+
+You can also run it on your own computer, against the same Supabase project: that's the team's live data, so anything you change there is real for everyone. The tests never touch it.
 
 ### 1. Install Node.js (once)
 
@@ -32,7 +34,38 @@ uv runs Accountable's Python backend. It downloads the right version of Python b
 
 Then close the terminal window and open a new one, and type `uv --version` to check it worked.
 
-### 3. Start Accountable
+### 3. Set up Supabase (once)
+
+1. Sign in at https://supabase.com and create a project on the free plan. Choose a region near your team, and keep the database password it asks for: you need it in step 4.
+2. In the project, open **Authentication**, then **Sign In / Providers**. Leave **Email** on, and turn off **Allow new users to sign up**: teammates are added by you, and the key the browser signs in with is public.
+3. Open **Project Settings**, then **JWT Keys**, and check the project signs with an ECC (P-256) key, as new projects do. Accountable checks each sign-in with it.
+
+Accountable creates its own tables the first time it starts, fills them with the sample data, and turns on row-level security for each one, so nothing is reachable through Supabase's public key.
+
+### 4. Write `.env` (once)
+
+In the `accountable` folder, copy `.env.example` to a new file called `.env`, and fill in its three settings. git ignores `.env`, so it never leaves your computer.
+
+- `DATABASE_URL`: in Supabase, click **Connect** at the top of the project, choose **Session pooler**, and copy the address that starts `postgresql://`. Put your database password in place of `[YOUR-PASSWORD]`. It must be the session pooler's address (port 5432), because Render can't reach the direct one.
+- `SUPABASE_URL`: in **Project Settings**, **Data API**, the project's URL, such as `https://abcdefghijklmnop.supabase.co`.
+- `SUPABASE_PUBLISHABLE_KEY`: in **Project Settings**, **API Keys**, the publishable key, which starts `sb_publishable_`. Never use the secret key.
+
+If one is missing, `npm run dev` and `npm start` stop and say which.
+
+### 5. Add a teammate
+
+1. In Supabase, open **Authentication**, then **Users**, then **Add user**, **Create new user**. Enter their email and a password, tick **Auto Confirm User**, and create them. Give them the password yourself.
+2. Set their full name, which shows on what they add and gives the initials on their menu: open **SQL Editor**, paste this line with their email and name, and click **Run**:
+
+   ```
+   update auth.users set raw_user_meta_data = raw_user_meta_data || '{"full_name": "Dana Whitfield"}' where email = 'dana@example.com';
+   ```
+
+   Anyone without a name shows as their email address. A new name shows once they next sign in.
+
+To remove a teammate, delete them in **Users**. What they added keeps their name.
+
+### 6. Run it on this computer
 
 In a terminal window, go to the `accountable` folder (for example `cd Documents/accountable`) and type:
 
@@ -40,35 +73,31 @@ In a terminal window, go to the `accountable` folder (for example `cd Documents/
 npm run dev
 ```
 
-The first time, this downloads everything else Accountable needs, which takes a few minutes and needs an internet connection. After that it starts in a few seconds, and works without the internet.
+The first time, this downloads everything else Accountable needs, which takes a few minutes. The first start on a new Supabase project also creates the tables and loads the sample data. When it's ready, it says `Accountable is running at http://localhost:5173` and opens that page at the sign-in screen. Sign in with a teammate's email and password. Use the latest Chrome or Edge. Leave the terminal window open while you use it, and stop it with Ctrl+C.
 
-When it's ready, it says `Accountable is running at http://localhost:5173` and opens that page in your browser. Use the latest Chrome or Edge. The first time, you'll see sample data on every screen.
+If it says "Port 5173 is already in use", Accountable is probably still running in another terminal window. Use that one, or stop it there with Ctrl+C first.
 
-Leave the terminal window open while you use Accountable.
+`npm start` runs it the way Render does: it builds the app, then serves everything from one server at `http://localhost:8000`, without opening a browser.
 
-### Stopping it
+Accountable needs an internet connection to reach Supabase. Only this computer can open it: nobody else on your network can.
 
-Click the terminal window and press Ctrl+C. Your data is kept, and it's all there the next time you run `npm run dev`.
+### 7. Put it on the web with Render (once)
 
-If `npm run dev` says "Port 5173 is already in use", Accountable is probably still running in another terminal window. Use that one, or stop it there with Ctrl+C first.
+1. Put the repository on GitHub, if it isn't already.
+2. Sign in at https://render.com, click **New**, then **Blueprint**, and choose the repository. Render reads `render.yaml`: one free web service in Frankfurt.
+3. Render asks for `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. Enter the same values as in `.env`, then **Apply**.
+4. When it's deployed, open its `onrender.com` address and sign in. Give that address to your teammates.
 
-### Starting again from the sample data
-
-To replace everything with the sample data, type:
-
-```
-npm run seed
-```
-
-It asks first, because this replaces every change you've made. Type `yes` and press Enter to go ahead; anything else cancels it. It works whether or not Accountable is running. Refresh the browser afterwards.
+Each push to the branch you chose deploys again, once CI has passed on it. On the free plan the service sleeps after 15 minutes without visits, and the first visit after that takes about a minute.
 
 ### For developers
 
 - `npm run check` runs every check before a change is done: formatting (Prettier, ruff format), lint and complexity (ESLint, ruff check), types (tsc, ty), secrets (gitleaks), then everything `npm test` runs, with at least 80% unit test coverage. It carries on after a failure, prints a summary and exits with 1 if any check failed. `npm run check:quick` leaves out the end-to-end tests, and `npm run format` fixes the formatting. It needs gitleaks: on Windows `winget install Gitleaks.Gitleaks`, on Mac `brew install gitleaks`, on Linux download it from https://github.com/gitleaks/gitleaks/releases. Then open a new terminal window.
 - `git commit` runs a pre-commit hook, which `npm install` installs: it formats the staged files, then checks lint, types and secrets, in about 5 seconds. It needs gitleaks too.
 - Each push to GitHub runs CI (`.github/workflows/ci.yml`): gitleaks over every commit first, then `npm run check`. A failed run keeps the Playwright report under the run's **Artifacts**. On a fork, open the **Actions** tab once to turn workflows on.
-- `npm test` installs what's missing, then runs every check: the type check, the backend tests (pytest), the frontend tests (Vitest) and the end-to-end tests (Playwright, in the installed Google Chrome). It runs all four even when one fails, prints a summary, and exits with 1 if any failed. `npm run typecheck`, `npm run test:backend`, `npm run test:frontend` and `npm run test:e2e` run one at a time. The end-to-end tests start the app themselves with `npm run dev` on ports 5174 and 8001 with their own database, `data/e2e.db`, so they never touch your data and can run while the app is open. Google Chrome must be installed.
-- Your data is in `data/accountable.db`. Delete that file to start again with fresh sample data the next time the app starts.
+- `npm test` installs what's missing, then runs every check: the type check, the backend tests (pytest), the frontend tests (Vitest) and the end-to-end tests (Playwright, in the installed Google Chrome). It runs all four even when one fails, prints a summary, and exits with 1 if any failed. `npm run typecheck`, `npm run test:backend`, `npm run test:frontend` and `npm run test:e2e` run one at a time. Every unit test must take under a second on this computer.
+- **Test mode** (`ACCOUNTABLE_TESTING=1`) never reads `.env` or reaches Supabase: it keeps its data in a SQLite file and signs in the sample data's made-up teammates (`maya.ito@example.com`, `jordan.hayes@example.com`, `leo.martins@example.com`) with the password `teammate`. The end-to-end tests start their own copy that way, with `npm run dev` on ports 5174 and 8001 and `data/e2e.db`, so they can run while the app is open. `npm run dev:test` starts one on ports 5175 and 8002 with `data/ui-check.db`, for the ui-check subagent, and `npm run dev:test -- --stop` stops it.
+- `npm run seed` resets the test data to the sample data, in test mode only: `ACCOUNTABLE_TESTING=1 npm run seed` resets `data/e2e.db`, after asking first. It never replaces the team's data on Supabase.
 
 ## MVP
 
@@ -221,3 +250,42 @@ It asks first, because this replaces every change you've made. Type `yes` and pr
 - **Design: the spec split by area.** `docs/spec.md` is now a short summary of the whole product (the problem, the product, the scope and room for later) with an index. The detail is in eleven area files in `docs/specs/`: running, records, organizations, contacts, deals, activities, pipeline, dashboard, look and feel, architecture and testing. The text moved without changing. Each section and decision keeps its number, because the code cites them, and the index says which file holds each. Sections 3.1 Records and 3.8 Record pages are split by record: what every record shares is in `records.md`, and each record's fields and page are in its own file. A script checked that every line of the old spec is in exactly one new file. The only changes are headings, the decisions' numbers moved inside the bold so they survive outside one numbered list, and the spec's opening, which now describes the split. `AGENTS.md` says to read `docs/spec.md` first, then only the area files the change touches, and to keep the files a change affects up to date in the same change. `docs/REVIEW.md`'s two spec passes cover the area files. The reviewer and ui-check subagents now read the area files. No code changed.
 - **Design: the spec describes the change, with concerns open.** `docs/spec.md` and the area files describe Accountable once this change is merged: sign-in and the menu in a new area file, `docs/specs/sign-in.md` (3.14, 3.15, 4.9), search in `records.md` (3.16), deploying to Render in `running.md` (4.10), and decisions 11 to 16. The concerns raised with it are still to be settled.
 - **Build: plan written.** `docs/changes/multi-user/plan.md` splits the work into seven parts, each owning its own files, so separate agents can build them at once. It orders the work in three phases (sign-in and the database, then search, then the menu), makes the case for five new packages, and lists the risks and the tests that prove it. Three questions from Design are open at the top of its Risks.
+- **Build: the plan's three questions answered.** The Supabase project is in Frankfurt, so `render.yaml` puts the service there. `npm run seed` runs in test mode only, so it can never replace the team's data. ui-check's shell is limited to `npm run dev:test` and `npm run dev:test -- --stop`.
+- **Build: done, in the plan's order, by one agent rather than seven.** All three phases of `docs/changes/multi-user/plan.md` are built: sign-in and the database, then search, then the user menu. The checks by hand against Supabase are still to do, because there's no `.env` on this computer yet (see "Left over").
+
+### What's built
+
+- **The database.** PostgreSQL on Supabase through SQLAlchemy Core, or a SQLite file in test mode and the tests. Two Alembic migrations, configured in code: the five tables (`users`, and `created_by` and `updated_by` on the four record tables), and row-level security on every table on PostgreSQL. On start, the migrations not yet run and, on a new database, the sample data happen in one transaction (`db.prepare_database`). SQLite does table changes inside the transaction too, so a first start that fails half-way leaves nothing behind there as well.
+- **Sign-in in the backend** (`auth.py`). Every route but `/api/health` and `/api/config` needs a token, checked against Supabase's signing keys (ES256, fetched and kept in memory, fetched again for an unknown key at most every 30 seconds), its audience, issuer and expiry. The person's row in `users` is brought up to date from each token, writing only on a change. Every write takes a `Stamp` (the time and the person), so each record keeps who added it and who changed it last; the API sends both as `{id, name}`. Test mode has its own sign-in for the three made-up teammates (`maya.ito@example.com`, `jordan.hayes@example.com`, `leo.martins@example.com`, password `teammate`), with tokens signed by a key the backend makes when it starts, and it refuses to start with `PORT` set.
+- **The team's time zone.** `ACCOUNTABLE_TIME_ZONE`, Europe/Paris by default, gives today in the backend (`clock.py`) and every date and time in the frontend (`@date-fns/tz`). A time typed in a form is read as Paris time: in the hour that happens twice it's the first, and in the hour that's skipped it moves on an hour, whatever the computer's own zone.
+- **Sign-in in the frontend** (`src/auth/`). The sign-in screen, Supabase Auth's HTTP API with `fetch` (sign in, renew a minute before the token runs out, sign out of this browser only), the session in local storage (or memory, if the browser refuses), the token on every request, a 401 ending the session, and other tabs following a sign-in, renewal or sign-out.
+- **Who added it.** "Added by Maya Ito on Nov 20, 2026. Last changed by Leo Martins on Nov 27, 2026." under each record's details, "by Maya Ito" after each timeline entry's time, and on each recent activity.
+- **Search** in the band: a combo box over the three lists, matching as the tables do, five a group with "See all", the keyboard, and the lists fetched again on focus.
+- **The menu** under your initials: name and email, Light, Dark and System, and Sign out. `index.html` applies the choice before the first paint and follows the device while System is chosen. The dark mode button is gone.
+- **Running it.** `npm run dev` and `npm start` check `.env` and stop with a plain message naming what's missing; `npm start` builds the frontend and serves everything from FastAPI at port 8000, as Render does. `npm run dev:test` starts and stops ui-check's own test copy. `render.yaml` describes the Render service.
+- **New packages,** as the plan made the case for: `psycopg[binary]`, `alembic`, `pyjwt[crypto]` and `tzdata` in the backend, and `@date-fns/tz` in the frontend.
+
+### Decisions made during the build
+
+- **The search field narrows from 200 pixels** when the band is short of room (about 150 at 1280 with a scrollbar), and the band's gaps went from 28 to 24 pixels, and from 16 to 12 on its right. At 240 pixels, then at a fixed 200, the page didn't scroll sideways, but the date wrapped onto two lines and the menu button was squeezed to 20 pixels. `screens.spec.ts` now checks both. Spec 4.7 says so (the plan's Risk 10).
+- **Row-level security covers Alembic's own `alembic_version` table too,** since it sits in the same schema as the others.
+- **`/api/testing/reset` needs a token** like every other route, so test mode has only three open routes: health, config and its sign-in.
+- **When Supabase can't be reached for its signing keys,** the request gets 503 with "Accountable can't reach its sign-in service. Try again in a moment.", rather than a 401 that would sign the person out.
+- **The built app** is served with `accountable-serve --built`, which Render's start command and `npm start` pass, rather than whenever `PORT` is set.
+- **The unit tests got faster rather than the limit looser.** The backend's tests share known data across a module and copy the file, the dashboard's known data is built through the services rather than the API (`ServiceMake` in `conftest.py`), and their SQLite files skip waiting for the disk and keep their journal in memory. The bad-token test runs once for each route and kind of token, from a route list made once as the tests are collected, rather than describing the app in a test. The sample data's activities go in with one statement each for the stage changes and the rest, so a full load takes about a tenth of a second, which also speeds up each end-to-end test's reset. The frontend's tests type without user-event's pause between keystrokes (`user()` in `test-utils.tsx`), the paging tests start on the short second page, and locally Vitest runs a worker for every two of the processor's threads.
+- **The menu isn't modal,** because Radix's scroll lock hid the page's scrollbar and shifted the page each time it opened.
+- **A wrong password's refusal is the one console error a test expects,** because Chrome logs any 4xx answer and only the server can say a password is wrong.
+
+### Proof
+
+- **Risk 5, Supabase's signing keys:** the project's public keys address lists one ES256 key (P-256), which is what the backend accepts. Its `public` schema was empty before any start.
+- **Step 1.3:** in a copy with no `.env`, `npm run dev` and `npm start` both stopped with "Accountable needs its Supabase settings in .env: DATABASE_URL, SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY. Missing: DATABASE_URL, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY. ...", and with one of them set it named only the other two.
+- **`npm run dev:test`** started the test copy on port 5175 in test mode (`/api/config` said `"sign_in": "test"`, `/api/me` without a token got 401), and `--stop` stopped it. Its hook let through only the two commands, out of six tried.
+- **In the browser, by me, at 1280 wide:** the sign-in screen in both modes, signing in at `/deals/3` opening that deal, the dashboard, the open menu, Dark from the menu, the search's matches in dark mode and "You're signed out." Screenshots in `.playwright-mcp/`. The console had no errors or warnings.
+- **Tests,** all passing when the machine is cool: 318 pytest tests (98% coverage), 449 Vitest tests (98.6% statements, 94.2% branches), and 68 Playwright tests, 21 of them new (sign-in, search, the theme, who added, the seed's question and the band's controls), with the 5 dark mode tests replaced. Lint, formatting, types and secrets pass.
+
+### Left over
+
+- **The checks by hand against Supabase,** which need `.env`: write it as "How to run" says, then `npm run dev` should create the five tables on Supabase with the sample data. Then sign in with a real account, add a record and see your name on it, try `npm start` at `http://localhost:8000`, and check through Supabase's MCP server that the tables have row-level security on. After that, the end-of-phase-3 checks in the plan's Proof, ui-check in both modes (restart Claude Code first, so it loads the new ui-check), and at Deploy, the Blueprint on Render.
+- **The one-second limit trips on this computer when its processor throttles.** It's a Ryzen 7 7730U, a 15-watt laptop chip. Sampled during a backend run, Windows' "% Processor Performance" stayed at 184-197% (about 3.9 GHz), then fell to 85, 61, 46, 26, 21 and 20% (about 400 MHz) for some 25 seconds before coming back. The tests that run in that window take five to ten times as long, a different handful each run, and `npm run check` fails on time alone, with no assertion failing. Outside it, every unit test is well under a second with coverage (the slowest backend tests about 0.2-0.5 s, the slowest frontend test about 0.7 s). A tenfold drop is more than any test can absorb: it's worth checking the laptop's cooling and power settings. If that keeps happening, the choices are to make the slowest files lighter still, to run Vitest on fewer workers, or to measure the limit differently; that's a change to a rule, so it's yours to decide.
+- **`docs/TECH_STACK.md` still says** the data is in a local SQLite file and that Supabase and Render come later. The plan didn't list it, so it's unchanged.

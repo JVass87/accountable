@@ -1,8 +1,7 @@
 import { screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Contact, Organization } from '../api/types'
-import { activity, contact, organization } from '../test-utils'
+import { activity, contact, organization, user } from '../test-utils'
 import { deal, renderApp, writes } from './pages-test-helpers'
 
 afterEach(() => {
@@ -124,7 +123,7 @@ describe('OrganizationPage', () => {
 
   it('opens its form, filled in, from Edit', async () => {
     renderApp('/organizations/1', { seed })
-    await userEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    await user().click(screen.getByRole('button', { name: 'Edit' }))
     const dialog = screen.getByRole('dialog', { name: 'Edit organization' })
     expect(within(dialog).getByLabelText('Name')).toHaveValue('Larkspur Learning')
     expect(within(dialog).getByLabelText('Website')).toHaveValue('https://larkspur.example/')
@@ -132,7 +131,7 @@ describe('OrganizationPage', () => {
 
   it('adds a contact with the organization filled in', async () => {
     renderApp('/organizations/1', { seed })
-    await userEvent.click(region('Contacts').getByRole('button', { name: 'Add contact' }))
+    await user().click(region('Contacts').getByRole('button', { name: 'Add contact' }))
     const dialog = screen.getByRole('dialog', { name: 'Add contact' })
     expect(within(dialog).getByLabelText('Organization')).toHaveValue('1')
     expect(within(dialog).getByLabelText('Name')).toHaveValue('')
@@ -140,7 +139,7 @@ describe('OrganizationPage', () => {
 
   it('adds a deal with the organization filled in', async () => {
     renderApp('/organizations/1', { seed })
-    await userEvent.click(region('Deals').getByRole('button', { name: 'Add deal' }))
+    await user().click(region('Deals').getByRole('button', { name: 'Add deal' }))
     const dialog = screen.getByRole('dialog', { name: 'Add deal' })
     expect(within(dialog).getByLabelText('Organization')).toHaveValue('1')
   })
@@ -154,14 +153,14 @@ describe('OrganizationPage', () => {
         'GET /api/organizations': [meridian, cobalt],
       },
     })
-    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    await user().click(screen.getByRole('button', { name: 'Delete' }))
     const dialog = screen.getByRole('dialog', { name: 'Delete Larkspur Learning?' })
     expect(
       await within(dialog).findByText(
         "Delete Larkspur Learning? This also deletes 2 contacts, 2 deals and 5 activities. This can't be undone.",
       ),
     ).toBeInTheDocument()
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
+    await user().click(within(dialog).getByRole('button', { name: 'Delete' }))
     expect(await screen.findByText('Organization deleted')).toBeInTheDocument()
     expect(address()).toBe('/organizations')
     expect(await screen.findByRole('heading', { level: 1, name: 'Organizations' })).toBeInTheDocument()
@@ -173,7 +172,7 @@ describe('OrganizationPage', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Organization not found' })).toBeInTheDocument()
     expect(screen.getByText("This organization doesn't exist any more.")).toBeInTheDocument()
     expect(sent).toEqual([])
-    await userEvent.click(screen.getByRole('link', { name: 'Go to Organizations' }))
+    await user().click(screen.getByRole('link', { name: 'Go to Organizations' }))
     expect(address()).toBe('/organizations')
   })
 
@@ -188,5 +187,26 @@ describe('OrganizationPage', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Loading…' })).toBeInTheDocument()
     expect(await screen.findByRole('heading', { level: 1, name: 'Larkspur Learning' })).toBeInTheDocument()
     expect(await region('Contacts').findByText('1 contact')).toBeInTheDocument()
+  })
+})
+
+describe('who added it', () => {
+  it('says who added it, and nothing more until it has changed', () => {
+    renderApp('/organizations/1', { seed })
+    expect(screen.getByTestId('added-by')).toHaveTextContent(/^Added by Maya Ito on Nov 1, 2026\.$/)
+  })
+
+  it('says who changed it last, once someone has', () => {
+    const changed = {
+      ...larkspur,
+      updated_at: '2026-11-27T09:30:00Z',
+      updated_by: { id: 'user-leo', name: 'Leo Martins' },
+    }
+    renderApp('/organizations/1', {
+      seed: { ...seed, organizations: seed.organizations.map((r) => (r.id === changed.id ? changed : r)) },
+    })
+    expect(screen.getByTestId('added-by')).toHaveTextContent(
+      'Added by Maya Ito on Nov 1, 2026. Last changed by Leo Martins on Nov 27, 2026.',
+    )
   })
 })

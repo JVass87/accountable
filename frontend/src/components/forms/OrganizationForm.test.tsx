@@ -1,11 +1,10 @@
 import { screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { Toaster, toast } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { UNREACHABLE } from '../../api/client'
+import { unreachableMessage } from '../../api/client'
 import type { Organization } from '../../api/types'
-import { organization, renderWithData } from '../../test-utils'
+import { organization, renderWithData, user } from '../../test-utils'
 import { OrganizationForm } from './OrganizationForm'
 
 afterEach(() => {
@@ -50,12 +49,12 @@ function Page({ editing, onSaved }: { editing?: Organization; onSaved?: (saved: 
 
 async function openForm(props: Parameters<typeof Page>[0] = {}) {
   renderWithData(<Page {...props} />, { organizations: [meridian, cobalt, kestrel] })
-  await userEvent.click(screen.getByRole('button', { name: 'Open the form' }))
+  await user().click(screen.getByRole('button', { name: 'Open the form' }))
   return screen.getByRole('dialog')
 }
 
 const field = (name: string) => screen.getByLabelText(name) as HTMLInputElement
-const save = () => userEvent.click(screen.getByRole('button', { name: 'Save' }))
+const save = () => user().click(screen.getByRole('button', { name: 'Save' }))
 
 describe('OrganizationForm', () => {
   it('adds an organization, leaving out what was left blank', async () => {
@@ -64,8 +63,8 @@ describe('OrganizationForm', () => {
     const dialog = await openForm({ onSaved })
     expect(dialog).toHaveAccessibleName('Add organization')
 
-    await userEvent.type(field('Name'), '  Larkspur Learning ')
-    await userEvent.type(field('Website'), 'larkspurlearning.com')
+    await user().type(field('Name'), '  Larkspur Learning ')
+    await user().type(field('Website'), 'larkspurlearning.com')
     await save()
 
     expect(await screen.findByText('Organization saved')).toBeInTheDocument()
@@ -87,7 +86,7 @@ describe('OrganizationForm', () => {
     expect(field('Website')).toHaveValue('https://meridian.com')
     expect(field('Industry')).toHaveValue('Logistics')
 
-    await userEvent.type(field('Notes'), 'Renewal due in spring.')
+    await user().type(field('Notes'), 'Renewal due in spring.')
     await save()
 
     expect(await screen.findByText('Organization saved')).toBeInTheDocument()
@@ -111,7 +110,7 @@ describe('OrganizationForm', () => {
   it('refuses a name already in use, ignoring capital letters, without asking the backend', async () => {
     const { requests } = serve({})
     await openForm()
-    await userEvent.type(field('Name'), 'cobalt FREIGHT')
+    await user().type(field('Name'), 'cobalt FREIGHT')
     await save()
     expect(await screen.findByText("There's already an organization called Cobalt Freight.")).toBeInTheDocument()
     expect(requests()).toEqual([])
@@ -129,8 +128,8 @@ describe('OrganizationForm', () => {
         json(422, { detail: 'Check the form.', fields: { website: 'Enter a website like example.com.' } }),
     })
     await openForm()
-    await userEvent.type(field('Name'), 'Larkspur Learning')
-    await userEvent.type(field('Website'), 'not a site')
+    await user().type(field('Name'), 'Larkspur Learning')
+    await user().type(field('Website'), 'not a site')
     await save()
     expect(await screen.findByText('Enter a website like example.com.')).toBeInTheDocument()
     expect(field('Website')).toHaveAttribute('aria-invalid', 'true')
@@ -145,16 +144,16 @@ describe('OrganizationForm', () => {
       }),
     )
     await openForm()
-    await userEvent.type(field('Name'), 'Larkspur Learning')
+    await user().type(field('Name'), 'Larkspur Learning')
     await save()
-    expect(await screen.findByRole('alert')).toHaveTextContent(UNREACHABLE)
+    expect(await screen.findByRole('alert')).toHaveTextContent(unreachableMessage())
     expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
 
   it('shows Saving… and stops a second save while the first is on its way', async () => {
     serve({ 'POST /api/organizations': () => new Promise<Response>(() => {}) })
     await openForm()
-    await userEvent.type(field('Name'), 'Larkspur Learning')
+    await user().type(field('Name'), 'Larkspur Learning')
     await save()
     expect(await screen.findByRole('button', { name: 'Saving…' })).toBeDisabled()
   })
@@ -164,13 +163,13 @@ describe('OrganizationForm', () => {
     await openForm({ editing: meridian })
     await save()
     expect(await screen.findByRole('alert')).toHaveTextContent('That organization has changed.')
-    await userEvent.clear(field('Name'))
+    await user().clear(field('Name'))
     await save()
     expect(await screen.findByText('Enter a name.')).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await user().click(screen.getByRole('button', { name: 'Cancel' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Open the form' }))
+    await user().click(screen.getByRole('button', { name: 'Open the form' }))
 
     const dialog = screen.getByRole('dialog')
     expect(field('Name')).toHaveValue('Meridian Logistics')

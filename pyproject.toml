@@ -9,6 +9,10 @@ dependencies = [
     "sqlalchemy>=2,<3",
     "pydantic>=2,<3",
     "email-validator",
+    "psycopg[binary]>=3.3.9",
+    "alembic>=1.20.1",
+    "pyjwt[crypto]>=2.15.1",
+    "tzdata>=2026.6",
 ]
 
 [project.scripts]

@@ -20,6 +20,14 @@
   --color-ink-muted: #456c79;
   --color-ink-on-dark: #cdd8db;
   --color-ink-on-dark-dim: rgb(205 216 219 / 0.72);
+  /*
+   * The search field and the menu button on the band: Midnight with 15% Sea Mist, and 22% on hover,
+   * the same in both modes. Sea Mist is 5.8:1 on the field and 4.9:1 on the hover, and the
+   * placeholder (Midnight with 88% Sea Mist) 4.9:1 on the field (spec 4.6).
+   */
+  --color-band-field: #255361;
+  --color-band-field-hover: #335e6b;
+  --color-band-field-placeholder: #b9c8cc;
   /* Text on Sea Green, Marigold and Coral: Midnight in both modes. */
   --color-ink-on-bright: #073b4c;
   --color-focus: #118ab2;

@@ -1,8 +1,7 @@
 import { screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Contact } from '../api/types'
-import { contact, organization } from '../test-utils'
+import { contact, organization, user } from '../test-utils'
 import { renderApp } from './pages-test-helpers'
 
 afterEach(() => {
@@ -61,13 +60,13 @@ describe('ContactsPage', () => {
     expect(filter(/^Customers/)).toHaveTextContent('Customers1')
     expect(filter(/^All/)).toHaveAttribute('aria-pressed', 'true')
 
-    await userEvent.click(filter(/^Leads/))
+    await user().click(filter(/^Leads/))
     expect(address()).toBe('/contacts?status=lead')
     expect(names()).toEqual(['Marcus Bell', 'Priya Raman'])
     expect(filter(/^Leads/)).toHaveAttribute('aria-pressed', 'true')
     expect(filter(/^All/)).toHaveAttribute('aria-pressed', 'false')
 
-    await userEvent.click(filter(/^All/))
+    await user().click(filter(/^All/))
     expect(address()).toBe('/contacts')
     expect(names()).toHaveLength(4)
   })
@@ -81,7 +80,7 @@ describe('ContactsPage', () => {
   it('says when no contact has the chosen status yet', async () => {
     renderPage('/contacts', [raj, marcus])
     expect(filter(/^Customers/)).toHaveTextContent('Customers0')
-    await userEvent.click(filter(/^Customers/))
+    await user().click(filter(/^Customers/))
     expect(screen.getByText('No contacts with this status yet.')).toBeInTheDocument()
   })
 
@@ -89,10 +88,10 @@ describe('ContactsPage', () => {
     const { address } = renderPage()
     const statuses = () => names().map((name) => all.find((c) => c.name === name)!.status)
     const leadFirst = ['lead', 'lead', 'qualified', 'customer']
-    await userEvent.click(screen.getByRole('button', { name: 'Status' }))
+    await user().click(screen.getByRole('button', { name: 'Status' }))
     const order = statuses()
     expect([leadFirst, [...leadFirst].reverse()]).toContainEqual(order)
-    await userEvent.click(screen.getByRole('button', { name: 'Status' }))
+    await user().click(screen.getByRole('button', { name: 'Status' }))
     expect(statuses()).toEqual([...order].reverse())
     expect(address()).toMatch(/sort=-?status/)
   })
@@ -100,23 +99,23 @@ describe('ContactsPage', () => {
   it('searches the organization and email too', async () => {
     const { address } = renderPage()
     const search = screen.getByRole('searchbox', { name: 'Search contacts' })
-    await userEvent.type(search, 'cobalt')
+    await user().type(search, 'cobalt')
     expect(names()).toEqual(['Marcus Bell', 'Priya Raman'])
-    await userEvent.clear(search)
-    await userEvent.type(search, 'dana@')
+    await user().clear(search)
+    await user().type(search, 'dana@')
     expect(names()).toEqual(['Dana Whitfield'])
     expect(address()).toBe('/contacts?q=dana%40')
   })
 
   it('says when nothing matches the search', async () => {
     renderPage()
-    await userEvent.type(screen.getByRole('searchbox', { name: 'Search contacts' }), 'acme')
+    await user().type(screen.getByRole('searchbox', { name: 'Search contacts' }), 'acme')
     expect(screen.getByText('No contacts match "acme".')).toBeInTheDocument()
   })
 
   it('opens a contact’s page when its row is clicked', async () => {
     const { address } = renderPage()
-    await userEvent.click(row('Marcus Bell').getByRole('cell', { name: 'Buyer' }))
+    await user().click(row('Marcus Bell').getByRole('cell', { name: 'Buyer' }))
     expect(address()).toBe('/contacts/12')
   })
 
@@ -140,17 +139,17 @@ describe('ContactsPage', () => {
 
   it('opens an empty form from Add contact', async () => {
     renderPage()
-    await userEvent.click(screen.getByRole('button', { name: 'Add contact' }))
+    await user().click(screen.getByRole('button', { name: 'Add contact' }))
     const dialog = screen.getByRole('dialog', { name: 'Add contact' })
     expect(within(dialog).getByLabelText('Name')).toHaveValue('')
     expect(within(dialog).getByLabelText('Status')).toHaveValue('lead')
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    await user().click(within(dialog).getByRole('button', { name: 'Cancel' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   it('opens a contact’s form from Edit on its row', async () => {
     renderPage()
-    await userEvent.click(screen.getByRole('button', { name: 'Edit Dana Whitfield' }))
+    await user().click(screen.getByRole('button', { name: 'Edit Dana Whitfield' }))
     const dialog = screen.getByRole('dialog', { name: 'Edit contact' })
     expect(within(dialog).getByLabelText('Name')).toHaveValue('Dana Whitfield')
     expect(within(dialog).getByLabelText('Email')).toHaveValue('dana@meridian.example')
@@ -161,12 +160,12 @@ describe('ContactsPage', () => {
       seed: { organizations: [meridian, cobalt], contacts: all, deals: [] },
       routes: { 'GET /api/contacts/11/delete-check': { activities: 2, blocking_deals: [] } },
     })
-    await userEvent.click(screen.getByRole('button', { name: 'Delete Raj Mehta' }))
+    await user().click(screen.getByRole('button', { name: 'Delete Raj Mehta' }))
     const dialog = screen.getByRole('dialog', { name: 'Delete Raj Mehta?' })
     expect(
       await within(dialog).findByText("Delete Raj Mehta? This also deletes 2 activities. This can't be undone."),
     ).toBeInTheDocument()
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    await user().click(within(dialog).getByRole('button', { name: 'Cancel' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(names()).toContain('Raj Mehta')
   })

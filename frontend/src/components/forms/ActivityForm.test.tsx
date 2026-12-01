@@ -1,11 +1,10 @@
 import { screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { Toaster, toast } from 'sonner'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Activity } from '../../api/types'
 import { todayDay } from '../../lib/dates'
-import { activity, renderWithData } from '../../test-utils'
+import { activity, renderWithData, user } from '../../test-utils'
 import { type ActivityTarget, ActivityForm } from './ActivityForm'
 
 afterEach(() => {
@@ -59,16 +58,16 @@ function Page({ editing, on }: PageProps) {
 
 async function openForm(props: PageProps) {
   renderWithData(<Page {...props} />)
-  await userEvent.click(screen.getByRole('button', { name: 'Open the form' }))
+  await user().click(screen.getByRole('button', { name: 'Open the form' }))
   return screen.getByRole('dialog')
 }
 
 const field = (name: string) => screen.getByLabelText(name) as HTMLInputElement
-const save = () => userEvent.click(screen.getByRole('button', { name: 'Save' }))
+const save = () => user().click(screen.getByRole('button', { name: 'Save' }))
 
 async function setWhen(local: string) {
-  await userEvent.clear(field('When'))
-  await userEvent.type(field('When'), local)
+  await user().clear(field('When'))
+  await user().type(field('When'), local)
 }
 
 describe('ActivityForm', () => {
@@ -79,8 +78,8 @@ describe('ActivityForm', () => {
     expect(dialog).toHaveAccessibleDescription('On Dana Whitfield')
     expect(screen.getByRole('radio', { name: 'Note' })).toBeChecked()
 
-    await userEvent.click(screen.getByRole('radio', { name: 'Call' }))
-    await userEvent.type(field('Description'), ' Walked the COO through the plan. ')
+    await user().click(screen.getByRole('radio', { name: 'Call' }))
+    await user().type(field('Description'), ' Walked the COO through the plan. ')
     await setWhen('2026-11-20T14:30')
     await save()
 
@@ -88,7 +87,8 @@ describe('ActivityForm', () => {
     expect(bodyOf('POST /api/activities')).toEqual({
       kind: 'call',
       description: 'Walked the COO through the plan.',
-      occurred_at: new Date('2026-11-20T14:30').toISOString(),
+      // 2:30 PM in Paris, the team's time zone, is 1:30 PM in UTC in November.
+      occurred_at: '2026-11-20T13:30:00.000Z',
       follow_up_date: null,
       follow_up_done: false,
       contact_id: 3,
@@ -102,14 +102,44 @@ describe('ActivityForm', () => {
     expect(field('When').value.startsWith(todayDay())).toBe(true)
   })
 
+  describe('with the browser in Los Angeles', () => {
+    beforeEach(() => {
+      vi.stubEnv('TZ', 'America/Los_Angeles')
+      // 11:30 PM in UTC: 3:30 PM in Los Angeles, and already half past midnight the next day in Paris.
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date('2026-11-27T23:30:00Z'))
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+      vi.unstubAllEnvs()
+    })
+
+    it("starts at the team's now, not this computer's", async () => {
+      await openForm({ on: { contactId: 3, name: 'Dana Whitfield' } })
+      expect(field('When')).toHaveValue('2026-11-28T00:30')
+    })
+
+    it("saves a typed time as the team's, across the change to summer time", async () => {
+      const { bodyOf } = serve({ 'POST /api/activities': () => json(200, activity(9, {})) })
+      await openForm({ on: { contactId: 3, name: 'Dana Whitfield' } })
+      await user().type(field('Description'), 'Called')
+      // Paris moves to summer time on March 29, 2026, three weeks after Los Angeles.
+      await setWhen('2026-03-29T09:00')
+      await save()
+      expect(await screen.findByText('Activity logged')).toBeInTheDocument()
+      expect(bodyOf('POST /api/activities')).toMatchObject({ occurred_at: '2026-03-29T07:00:00.000Z' })
+    })
+  })
+
   it('logs a note on a deal, with a follow-up that is already done', async () => {
     const { bodyOf } = serve({ 'POST /api/activities': () => json(200, activity(9, {})) })
     await openForm({ on: { dealId: 7, name: 'Store rollout' } })
     expect(screen.queryByRole('checkbox', { name: 'Done' })).not.toBeInTheDocument()
 
-    await userEvent.type(field('Description'), 'Book the kickoff.')
-    await userEvent.type(field('Follow-up date (optional)'), '2099-12-02')
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Done' }))
+    await user().type(field('Description'), 'Book the kickoff.')
+    await user().type(field('Follow-up date (optional)'), '2099-12-02')
+    await user().click(screen.getByRole('checkbox', { name: 'Done' }))
     await save()
 
     expect(await screen.findByText('Activity logged')).toBeInTheDocument()
@@ -131,8 +161,9 @@ describe('ActivityForm', () => {
     expect(field('Description')).toHaveValue('Sent the revised quote.')
     expect(field('Follow-up date (optional)')).toHaveValue('2099-12-02')
     expect(screen.getByRole('checkbox', { name: 'Done' })).toBeChecked()
+    expect(field('When')).toHaveValue('2026-11-20T15:30')
 
-    await userEvent.clear(field('Follow-up date (optional)'))
+    await user().clear(field('Follow-up date (optional)'))
     expect(screen.queryByRole('checkbox', { name: 'Done' })).not.toBeInTheDocument()
     await save()
 
@@ -159,7 +190,7 @@ describe('ActivityForm', () => {
   it('asks for a description and a time before sending anything', async () => {
     const { requests } = serve({})
     await openForm({ on: { contactId: 3, name: 'Dana Whitfield' } })
-    await userEvent.clear(field('When'))
+    await user().clear(field('When'))
     await save()
     expect(await screen.findByText('Enter a description.')).toBeInTheDocument()
     expect(screen.getByText('Choose a date and time.')).toBeInTheDocument()
@@ -171,7 +202,7 @@ describe('ActivityForm', () => {
       'POST /api/activities': () => json(422, { detail: 'Check the form.', fields: { kind: 'Choose a type.' } }),
     })
     await openForm({ on: { contactId: 3, name: 'Dana Whitfield' } })
-    await userEvent.type(field('Description'), 'Intro call')
+    await user().type(field('Description'), 'Intro call')
     await save()
     const type = screen.getByRole('group', { name: 'Type' })
     expect(await within(type).findByText('Choose a type.')).toBeInTheDocument()
@@ -187,13 +218,13 @@ describe('ActivityForm', () => {
   it('starts afresh each time it opens, with no old errors', async () => {
     serve({ 'PATCH /api/activities/5': () => json(404, { detail: "That activity doesn't exist any more." }) })
     await openForm({ editing: followUpEmail })
-    await userEvent.clear(field('Description'))
-    await userEvent.type(field('Description'), 'Changed my mind')
+    await user().clear(field('Description'))
+    await user().type(field('Description'), 'Changed my mind')
     await save()
     expect(await screen.findByRole('alert')).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Open the form' }))
+    await user().click(screen.getByRole('button', { name: 'Cancel' }))
+    await user().click(screen.getByRole('button', { name: 'Open the form' }))
 
     expect(field('Description')).toHaveValue('Sent the revised quote.')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()

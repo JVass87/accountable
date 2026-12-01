@@ -12,6 +12,7 @@ import { DealForm, savedMessage } from '../components/forms/DealForm'
 import { BandFigures, Layout } from '../components/Layout'
 import { DetailList, Panel } from '../components/Panel'
 import { LatePill, StagePill } from '../components/Pill'
+import { AddedBy } from '../components/AddedBy'
 import { Timeline } from '../components/Timeline'
 import { formatDay, usd } from '../lib/format'
 import { STAGES } from '../lib/stages'
@@ -170,6 +171,7 @@ export function DealPage() {
                 },
               ]}
             />
+            <AddedBy record={deal} />
           </Panel>
         </div>
         <Panel title="Timeline" className="col-span-7 self-start">

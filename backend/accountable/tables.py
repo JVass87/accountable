@@ -1,6 +1,8 @@
-"""The four tables, in SQLAlchemy Core (spec 4.2).
+"""The five tables, in SQLAlchemy Core (spec 4.2).
 
 Types are ones that work in both SQLite and PostgreSQL. Times are stored in UTC.
+A change to these tables needs a migration in `migrations/versions/` too, and
+`test_migrations.py` checks that the two agree.
 """
 
 from datetime import UTC, datetime
@@ -57,6 +59,26 @@ def _timestamps() -> list[Column]:
     ]
 
 
+def _recorded() -> list[Column]:
+    """When the record was added and last changed, and by whom (spec 3.14)."""
+    return [
+        *_timestamps(),
+        Column("created_by", Text, ForeignKey("users.id"), nullable=False),
+        Column("updated_by", Text, ForeignKey("users.id"), nullable=False),
+    ]
+
+
+# Everyone who has signed in, and the sample data's made-up teammates (decision 15).
+# `id` is the person's Supabase user id. Nobody is ever deleted from it.
+users = Table(
+    "users",
+    metadata,
+    Column("id", Text, primary_key=True),
+    Column("email", Text, nullable=False),
+    Column("full_name", Text),
+    *_timestamps(),
+)
+
 organizations = Table(
     "organizations",
     metadata,
@@ -65,7 +87,7 @@ organizations = Table(
     Column("website", Text),
     Column("industry", Text),
     Column("notes", Text),
-    *_timestamps(),
+    *_recorded(),
 )
 Index("organizations_name_unique", func.lower(organizations.c.name), unique=True)
 
@@ -79,7 +101,7 @@ contacts = Table(
     Column("phone", Text),
     Column("job_title", Text),
     Column("status", Text, nullable=False),
-    *_timestamps(),
+    *_recorded(),
     _one_of("status", CONTACT_STATUSES),
 )
 
@@ -95,7 +117,7 @@ deals = Table(
     Column("probability", Integer, nullable=False),
     Column("close_date", Date, nullable=False, index=True),
     Column("board_position", Integer, nullable=False),
-    *_timestamps(),
+    *_recorded(),
     _one_of("stage", STAGE_KEYS),
     CheckConstraint("value_usd >= 0", name="value_usd_not_negative"),
     CheckConstraint("probability >= 0 AND probability <= 100", name="probability_range"),
@@ -114,7 +136,7 @@ activities = Table(
     Column("follow_up_done", Boolean, nullable=False, default=False),
     Column("from_stage", Text),
     Column("to_stage", Text),
-    *_timestamps(),
+    *_recorded(),
     _one_of("kind", ACTIVITY_KINDS),
     CheckConstraint(
         "(contact_id IS NULL) <> (deal_id IS NULL)",

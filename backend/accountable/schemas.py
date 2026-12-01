@@ -2,10 +2,10 @@
 
 import re
 from datetime import UTC, date, datetime
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from email_validator import EmailNotValidError, validate_email
-from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints
+from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints, model_validator
 
 StageKey = Literal["new", "qualified", "proposal", "negotiation", "won", "lost"]
 StatusKey = Literal["lead", "qualified", "customer"]
@@ -153,6 +153,11 @@ class ActivityUpdate(Request):
     follow_up_done: bool | None = None
 
 
+class SignInRequest(Request):
+    email: str
+    password: str
+
+
 # ---------- Responses ----------
 
 
@@ -161,7 +166,55 @@ class Ref(BaseModel):
     name: str
 
 
-class ContactOut(BaseModel):
+class PersonRef(BaseModel):
+    """A person, named by their full name or their email address (spec 3.14)."""
+
+    id: str
+    name: str
+
+
+class Recorded(BaseModel):
+    """When a record was added and last changed, and by whom (spec 3.14)."""
+
+    created_at: datetime
+    updated_at: datetime
+    created_by: PersonRef
+    updated_by: PersonRef
+
+    @model_validator(mode="before")
+    @classmethod
+    def _nest_people(cls, data: Any) -> Any:
+        """The services give each person's id and name side by side; the API sends them together."""
+        if isinstance(data, dict) and "created_by_name" in data:
+            return {
+                **data,
+                "created_by": {"id": data["created_by"], "name": data["created_by_name"]},
+                "updated_by": {"id": data["updated_by"], "name": data["updated_by_name"]},
+            }
+        return data
+
+
+class Me(BaseModel):
+    id: str
+    email: str
+    full_name: str | None
+
+
+class Config(BaseModel):
+    """What the sign-in screen needs before anyone has signed in (decision 16)."""
+
+    sign_in: Literal["supabase", "test"]
+    supabase_url: str | None
+    supabase_publishable_key: str | None
+    time_zone: str
+
+
+class SignedIn(BaseModel):
+    access_token: str
+    expires_in: int
+
+
+class ContactOut(Recorded):
     id: int
     name: str
     email: str | None
@@ -170,11 +223,9 @@ class ContactOut(BaseModel):
     status: StatusKey
     organization_id: int
     organization_name: str
-    created_at: datetime
-    updated_at: datetime
 
 
-class DealOut(BaseModel):
+class DealOut(Recorded):
     id: int
     name: str
     organization_id: int
@@ -188,8 +239,6 @@ class DealOut(BaseModel):
     close_date: date
     is_late: bool
     board_position: int
-    created_at: datetime
-    updated_at: datetime
 
 
 class DealSaved(DealOut):
@@ -198,7 +247,7 @@ class DealSaved(DealOut):
     new_customer_name: str | None = None
 
 
-class OrganizationOut(BaseModel):
+class OrganizationOut(Recorded):
     id: int
     name: str
     website: str | None
@@ -207,8 +256,6 @@ class OrganizationOut(BaseModel):
     contact_count: int
     open_deal_count: int
     open_pipeline: int
-    created_at: datetime
-    updated_at: datetime
 
 
 class OrganizationDetail(OrganizationOut):
@@ -222,7 +269,7 @@ class ContactDetail(ContactOut):
     deals: list[DealOut]
 
 
-class ActivityOut(BaseModel):
+class ActivityOut(Recorded):
     id: int
     kind: ActivityKind
     contact_id: int | None
@@ -237,8 +284,6 @@ class ActivityOut(BaseModel):
     follow_up_done: bool
     from_stage: StageKey | None
     to_stage: StageKey | None
-    created_at: datetime
-    updated_at: datetime
 
 
 class OrganizationDeleteCheck(BaseModel):

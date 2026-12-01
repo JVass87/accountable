@@ -8,6 +8,7 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import OperationalError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 
@@ -39,6 +40,15 @@ def invalid(field: str, message: str) -> AppError:
 def not_found(kind: str) -> AppError:
     """A 404 for a record that doesn't exist (any more)."""
     return AppError(404, f"This {kind} doesn't exist any more.")
+
+
+def sign_in_first() -> AppError:
+    """A 401 for a request without a valid token (spec 4.9)."""
+    return AppError(401, "Sign in to continue.")
+
+
+DATABASE_UNREACHABLE = "Accountable can't reach its database. Try again in a moment."
+SIGN_IN_SERVICE_UNREACHABLE = "Accountable can't reach its sign-in service. Try again in a moment."
 
 
 # What to say when a field is missing or empty.
@@ -125,3 +135,7 @@ def register_error_handlers(app: FastAPI) -> None:
     async def _http_error(_request: Request, exc: StarletteHTTPException) -> JSONResponse:
         detail = "Not found." if exc.status_code == 404 else str(exc.detail)
         return JSONResponse({"detail": detail, "fields": {}}, status_code=exc.status_code)
+
+    @app.exception_handler(OperationalError)
+    async def _database_unreachable(_request: Request, _exc: OperationalError) -> JSONResponse:
+        return JSONResponse({"detail": DATABASE_UNREACHABLE, "fields": {}}, status_code=503)

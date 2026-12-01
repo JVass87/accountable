@@ -1,4 +1,3 @@
-import { format } from 'date-fns'
 import { type ReactNode, useState } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
@@ -14,7 +13,7 @@ import { Panel } from '../components/Panel'
 import { CountPill } from '../components/Pill'
 import { KindIcon } from '../components/Timeline'
 import { FADE_BELOW, useMoreBelow } from '../components/useMoreBelow'
-import { followUpLabel, formatShortDay, monthName, percent, relativeTime, usd } from '../lib/format'
+import { followUpLabel, formatShortDay, formatToday, monthName, percent, relativeTime, usd } from '../lib/format'
 
 /** "Priya Raman · Harbor Point Health", with the record as a link. */
 function OnWhat({ activity }: { activity: Activity }) {
@@ -136,6 +135,7 @@ function RecentActivityPanel({ dashboard, className = '' }: { dashboard: Dashboa
               <div className="min-w-0 flex-1">
                 <p className="m-0 truncate text-[13px]">{activity.description}</p>
                 <OnWhat activity={activity} />
+                <span className="block truncate text-[12px] text-ink-muted">by {activity.created_by.name}</span>
               </div>
               <span className="mono mt-0.5 shrink-0 text-[11px] whitespace-nowrap text-ink-muted">
                 {relativeTime(activity.occurred_at)}
@@ -246,11 +246,7 @@ export function DashboardPage() {
   const wonCount = data?.deals_by_month.reduce((sum, m) => sum + m.won, 0) ?? 0
 
   return (
-    <Layout
-      title="Dashboard"
-      accent={format(new Date(), 'EEEE, MMMM d, yyyy')}
-      figures={data && <HeadlineFigures dashboard={data} />}
-    >
+    <Layout title="Dashboard" accent={formatToday('long')} figures={data && <HeadlineFigures dashboard={data} />}>
       {!data ? (
         <Panel>
           <p className="m-0 text-ink-muted">

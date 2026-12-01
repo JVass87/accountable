@@ -130,6 +130,7 @@ export function Timeline({
                     <div className="flex items-baseline gap-2 text-[12px] text-ink-muted">
                       <span className="font-medium text-ink">{look.name}</span>
                       <span className="mono text-[11px]">{formatTime(entry.occurred_at)}</span>
+                      <span className="shrink-0">by {entry.created_by.name}</span>
                       {showOn && (
                         <span className="min-w-0 truncate">
                           <OnLink activity={entry} />

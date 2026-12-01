@@ -1,11 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { Toaster, toast } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Dashboard, Headline } from '../api/types'
-import { activity } from '../test-utils'
+import { TestSession } from '../auth/test-session'
+import { activity, user } from '../test-utils'
 import { DashboardPage } from './DashboardPage'
 
 // ---------- A fake backend ----------
@@ -123,7 +123,9 @@ function renderDashboard(routes: Record<string, Handler>) {
   render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter>
-        <DashboardPage />
+        <TestSession>
+          <DashboardPage />
+        </TestSession>
         <Toaster />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -144,7 +146,7 @@ const chart = (name: RegExp) => screen.getByRole('img', { name })
 
 /** Moves the mouse over a chart, at a point inside it. */
 const pointAt = (name: RegExp, clientX: number, clientY: number) =>
-  userEvent.pointer({ target: within(chart(name)).getByRole('application'), coords: { clientX, clientY } })
+  user().pointer({ target: within(chart(name)).getByRole('application'), coords: { clientX, clientY } })
 
 afterEach(() => {
   toast.dismiss()
@@ -267,9 +269,9 @@ describe('DashboardPage', () => {
     await showDashboard()
     // Each step of the funnel is drawn as one shape, from New at the top to Won at the foot.
     const shapes = chart(/^Sales funnel/).querySelectorAll('path')
-    await userEvent.hover(shapes[1]!)
+    await user().hover(shapes[1]!)
     expect(await screen.findByText('$1,800,000 from 30 deals')).toBeInTheDocument()
-    await userEvent.hover(shapes[4]!)
+    await user().hover(shapes[4]!)
     expect(await screen.findByText('$741,500 from 1 deal')).toBeInTheDocument()
   })
 
@@ -335,7 +337,7 @@ describe('DashboardPage', () => {
       'PATCH /api/activities/9': ok({ ...bookKickoff, follow_up_done: true }),
     })
     const box = await screen.findByRole('checkbox', { name: 'Mark done: Book the kickoff' })
-    await userEvent.click(box)
+    await user().click(box)
     expect(box).toBeChecked()
     expect(box).toBeDisabled()
     expect(await screen.findByText('Follow-up marked done')).toBeInTheDocument()
@@ -349,7 +351,7 @@ describe('DashboardPage', () => {
       'PATCH /api/activities/7': { status: 409, body: { detail: 'That activity was deleted.', fields: {} } },
     })
     const box = await screen.findByRole('checkbox', { name: 'Mark done: Send the revised proposal' })
-    await userEvent.click(box)
+    await user().click(box)
     expect(await screen.findByText('That activity was deleted.')).toBeInTheDocument()
     expect(box).not.toBeChecked()
     expect(box).toBeEnabled()
@@ -369,6 +371,7 @@ describe('DashboardPage', () => {
             deal_id: 5,
             deal_name: 'Store rollout, 40 sites',
             organization_name: 'Bluestem Retail',
+            created_by: { id: 'user-leo', name: 'Leo Martins' },
           }),
           activity(21, { kind: 'call', description: 'Walked the COO through the plan', occurred_at: hoursAgo(26) }),
         ],
@@ -378,6 +381,8 @@ describe('DashboardPage', () => {
     expect(entries[0]).toHaveTextContent('Moved from Proposal to Negotiation')
     expect(entries[0]).toHaveTextContent('Store rollout, 40 sites · Bluestem Retail')
     expect(entries[0]).toHaveTextContent('2 hr ago')
+    expect(entries[0]).toHaveTextContent('by Leo Martins')
+    expect(entries[1]).toHaveTextContent('by Maya Ito')
     expect(within(entries[1]!).getByRole('link', { name: 'Dana Whitfield' })).toHaveAttribute('href', '/contacts/1')
   })
 

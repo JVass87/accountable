@@ -109,3 +109,19 @@ test('deleting a contact from their page goes back to the table', async ({ page,
   await dialog(page, 'Delete Megan Hale?').getByRole('button', { name: 'Delete' }).click()
   await expect(page).toHaveURL(/\/contacts$/)
 })
+
+test('a sample record shows which teammate added it, and a contact added in the test shows Maya Ito', async ({
+  page,
+}) => {
+  await page.goto('/organizations')
+  await page.getByRole('link', { name: 'Harbor Point Health', exact: true }).click()
+  await expect(page.getByTestId('added-by')).toHaveText(/^Added by (Maya Ito|Jordan Hayes|Leo Martins) on /)
+
+  await page.getByRole('region', { name: 'Contacts' }).getByRole('button', { name: 'Add contact' }).click()
+  const form = dialog(page, 'Add contact')
+  await form.getByLabel('Name').fill('Robin Okafor')
+  await form.getByRole('button', { name: 'Save' }).click()
+  await expectToast(page, 'Contact saved')
+  await page.getByRole('region', { name: 'Contacts' }).getByRole('link', { name: 'Robin Okafor' }).click()
+  await expect(page.getByTestId('added-by')).toHaveText(/^Added by Maya Ito on [A-Z][a-z]{2} \d+, \d{4}\.$/)
+})

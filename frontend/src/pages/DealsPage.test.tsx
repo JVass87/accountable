@@ -1,7 +1,6 @@
 import { screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { contact, organization } from '../test-utils'
+import { contact, organization, user } from '../test-utils'
 import { deal, renderApp } from './pages-test-helpers'
 
 afterEach(() => {
@@ -63,40 +62,40 @@ describe('DealsPage', () => {
 
   it('sorts by a heading, reverses on a second click, and keeps the sort in the address', async () => {
     const { address } = renderPage()
-    await userEvent.click(screen.getByRole('button', { name: 'Value' }))
+    await user().click(screen.getByRole('button', { name: 'Value' }))
     expect(names()).toEqual(['Fleet tracking', 'Platform subscription', 'Renewal', 'Route planning'])
     expect(address()).toBe('/deals?sort=-value')
-    await userEvent.click(screen.getByRole('button', { name: 'Value' }))
+    await user().click(screen.getByRole('button', { name: 'Value' }))
     expect(names()).toEqual(['Route planning', 'Renewal', 'Platform subscription', 'Fleet tracking'])
     expect(address()).toBe('/deals?sort=value')
   })
 
   it('reverses the stage order on a click of Stage', async () => {
     renderPage()
-    await userEvent.click(screen.getByRole('button', { name: 'Stage' }))
+    await user().click(screen.getByRole('button', { name: 'Stage' }))
     expect(names()[0]).toBe('Renewal')
   })
 
   it('searches the organization and main contact too', async () => {
     const { address } = renderPage()
     const search = screen.getByRole('searchbox', { name: 'Search deals' })
-    await userEvent.type(search, 'cobalt')
+    await user().type(search, 'cobalt')
     expect(names()).toEqual(['Fleet tracking', 'Renewal'])
-    await userEvent.clear(search)
-    await userEvent.type(search, 'dana')
+    await user().clear(search)
+    await user().type(search, 'dana')
     expect(names()).toEqual(['Route planning', 'Platform subscription'])
     expect(address()).toBe('/deals?q=dana')
   })
 
   it('says when nothing matches the search', async () => {
     renderPage()
-    await userEvent.type(screen.getByRole('searchbox', { name: 'Search deals' }), 'acme')
+    await user().type(screen.getByRole('searchbox', { name: 'Search deals' }), 'acme')
     expect(screen.getByText('No deals match "acme".')).toBeInTheDocument()
   })
 
   it('opens a deal’s page when its row is clicked', async () => {
     const { address } = renderPage()
-    await userEvent.click(row('Renewal').getByRole('cell', { name: 'Won' }))
+    await user().click(row('Renewal').getByRole('cell', { name: 'Won' }))
     expect(address()).toBe('/deals/4')
     expect(screen.getByRole('heading', { level: 1, name: 'Renewal' })).toBeInTheDocument()
   })
@@ -124,18 +123,18 @@ describe('DealsPage', () => {
     const buttons = screen.getAllByRole('button', { name: 'Add deal' })
     expect(buttons).toHaveLength(2)
     for (const button of buttons) {
-      await userEvent.click(button)
+      await user().click(button)
       const dialog = screen.getByRole('dialog', { name: 'Add deal' })
       expect(within(dialog).getByLabelText('Name')).toHaveValue('')
       expect(within(dialog).getByLabelText('Stage')).toHaveValue('new')
-      await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+      await user().click(within(dialog).getByRole('button', { name: 'Cancel' }))
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     }
   })
 
   it('opens a deal’s form from Edit on its row', async () => {
     renderPage()
-    await userEvent.click(screen.getByRole('button', { name: 'Edit Fleet tracking' }))
+    await user().click(screen.getByRole('button', { name: 'Edit Fleet tracking' }))
     const dialog = screen.getByRole('dialog', { name: 'Edit deal' })
     expect(within(dialog).getByLabelText('Name')).toHaveValue('Fleet tracking')
     expect(within(dialog).getByLabelText('Value (USD)')).toHaveValue('96000')
@@ -146,12 +145,12 @@ describe('DealsPage', () => {
       seed: { organizations: [meridian, cobalt], contacts: [dana, marcus], deals: all },
       routes: { 'GET /api/deals/3/delete-check': { activities: 1 } },
     })
-    await userEvent.click(screen.getByRole('button', { name: 'Delete Fleet tracking' }))
+    await user().click(screen.getByRole('button', { name: 'Delete Fleet tracking' }))
     const dialog = screen.getByRole('dialog', { name: 'Delete Fleet tracking?' })
     expect(
       await within(dialog).findByText("Delete Fleet tracking? This also deletes 1 activity. This can't be undone."),
     ).toBeInTheDocument()
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    await user().click(within(dialog).getByRole('button', { name: 'Cancel' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 })

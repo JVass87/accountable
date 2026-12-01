@@ -1,9 +1,8 @@
 import { screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { Toaster, toast } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { renderWithData, stubFetch } from '../test-utils'
+import { renderWithData, stubFetch, user } from '../test-utils'
 import { type DeleteTarget, DeleteDialog } from './DeleteDialog'
 
 afterEach(() => {
@@ -46,7 +45,7 @@ function Page({ targets, onDeleted }: { targets: DeleteTarget[]; onDeleted?: (ta
 
 async function openDialog(target: DeleteTarget, onDeleted?: (target: DeleteTarget) => void) {
   renderWithData(<Page targets={[target]} onDeleted={onDeleted} />)
-  await userEvent.click(screen.getByRole('button', { name: `Delete ${target.name}` }))
+  await user().click(screen.getByRole('button', { name: `Delete ${target.name}` }))
 }
 
 describe('DeleteDialog', () => {
@@ -103,17 +102,17 @@ describe('DeleteDialog', () => {
     await openDialog({ kind: 'contacts', id: 3, name: 'Dana Whitfield' })
     expect(await screen.findByText(/is the main contact on 1 deal,/)).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('link', { name: 'Store rollout' }))
+    await user().click(screen.getByRole('link', { name: 'Store rollout' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Delete Dana Whitfield' }))
+    await user().click(screen.getByRole('button', { name: 'Delete Dana Whitfield' }))
     const footerClose = (await screen.findAllByRole('button', { name: 'Close' })).at(-1)!
-    await userEvent.click(footerClose)
+    await user().click(footerClose)
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Delete Dana Whitfield' }))
+    await user().click(screen.getByRole('button', { name: 'Delete Dana Whitfield' }))
     await screen.findByText(/is the main contact on 1 deal,/)
-    await userEvent.keyboard('{Escape}')
+    await user().keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
@@ -126,7 +125,7 @@ describe('DeleteDialog', () => {
     await openDialog(larkspur, onDeleted)
     await screen.findByText(/This also deletes 2 activities/)
 
-    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    await user().click(screen.getByRole('button', { name: 'Delete' }))
 
     expect(await screen.findByText('Organization deleted')).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -140,7 +139,7 @@ describe('DeleteDialog', () => {
     })
     await openDialog(larkspur)
     await screen.findByText("Delete Larkspur Learning? This can't be undone.")
-    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await user().click(screen.getByRole('button', { name: 'Cancel' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(requests()).toEqual(['GET /api/organizations/5/delete-check'])
   })
@@ -151,7 +150,7 @@ describe('DeleteDialog', () => {
     expect(screen.getByRole('dialog')).toHaveAccessibleName('Delete this activity?')
     expect(screen.getByText("This can't be undone.")).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    await user().click(screen.getByRole('button', { name: 'Delete' }))
 
     expect(await screen.findByText('Activity deleted')).toBeInTheDocument()
     expect(requests()).toEqual(['DELETE /api/activities/9'])
@@ -176,7 +175,7 @@ describe('DeleteDialog', () => {
   it('shows Deleting… while the delete is on its way', async () => {
     serve({ 'DELETE /api/activities/9': never })
     await openDialog({ kind: 'activities', id: 9, name: 'Intro call' })
-    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    await user().click(screen.getByRole('button', { name: 'Delete' }))
     expect(await screen.findByRole('button', { name: 'Deleting…' })).toBeDisabled()
   })
 
@@ -187,7 +186,7 @@ describe('DeleteDialog', () => {
     })
     await openDialog({ kind: 'contacts', id: 3, name: 'Dana Whitfield' })
     await screen.findByText("Delete Dana Whitfield? This can't be undone.")
-    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    await user().click(screen.getByRole('button', { name: 'Delete' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Dana Whitfield just became a main contact.')
     expect(screen.getByRole('button', { name: 'Delete' })).toBeEnabled()
   })
@@ -199,12 +198,12 @@ describe('DeleteDialog', () => {
       'GET /api/organizations/6/delete-check': () => json(200, { contacts: 0, deals: 2, activities: 0 }),
     })
     renderWithData(<Page targets={[larkspur, kestrel]} />)
-    await userEvent.click(screen.getByRole('button', { name: 'Delete Larkspur Learning' }))
+    await user().click(screen.getByRole('button', { name: 'Delete Larkspur Learning' }))
     await screen.findByText(/This also deletes 1 contact\./)
-    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    await user().click(screen.getByRole('button', { name: 'Delete' }))
     await screen.findByText('Organization deleted')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Delete Kestrel Foods' }))
+    await user().click(screen.getByRole('button', { name: 'Delete Kestrel Foods' }))
 
     expect(await screen.findByText(/This also deletes 2 deals\./)).toBeInTheDocument()
   })
@@ -216,11 +215,11 @@ describe('DeleteDialog', () => {
     })
     await openDialog(larkspur)
     await screen.findByText(/This also deletes 1 contact\./)
-    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    await user().click(screen.getByRole('button', { name: 'Delete' }))
     await screen.findByRole('alert')
-    await userEvent.keyboard('{Escape}')
+    await user().keyboard('{Escape}')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Delete Larkspur Learning' }))
+    await user().click(screen.getByRole('button', { name: 'Delete Larkspur Learning' }))
 
     expect(await screen.findByText(/This also deletes 1 contact\./)).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()

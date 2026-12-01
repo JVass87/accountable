@@ -3,42 +3,47 @@
 The same checks run on an ordinary day, the 1st and the last day of a month.
 """
 
-from datetime import date, timedelta
+import shutil
+from datetime import UTC, date, datetime, timedelta
+from functools import partial
 from itertools import pairwise
 
 import pytest
 from accountable.services.dashboard import add_months, month_end
+from accountable.stamp import Stamp
 from accountable.tables import activities
 from sqlalchemy import select
 
-from .conftest import Make, ok
+from .conftest import PERSON, Make, ServiceMake, make_client, ok, quick_engine
 
 DAYS = [date(2026, 11, 27), date(2026, 12, 1), date(2026, 12, 31), date(2027, 3, 1)]
 
 
-def build(make: Make, today: date):
+def build(make: Make | ServiceMake, today: date):
     """Five won, two lost and three open deals, and some follow-ups and activities."""
     this_month = today.replace(day=1)
     last_month_end = this_month - timedelta(days=1)
     eleven_months_ago = add_months(today, -11)
     twelve_months_ago_end = month_end(add_months(today, -12))
 
+    # One contact for everything: no figure depends on who the deals are with, and it saves requests.
+    contact = make.contact()
+    deal = partial(make.deal, contact)
     deals = {
-        "won_today": make.deal(stage="won", value_usd=10_000, close_date=today),
-        "won_first": make.deal(stage="won", value_usd=20_000, close_date=this_month),
-        "won_last_month": make.deal(stage="won", value_usd=5_000, close_date=last_month_end),
-        "won_11_months": make.deal(stage="won", value_usd=7_000, close_date=eleven_months_ago),
-        "won_12_months": make.deal(stage="won", value_usd=3_000, close_date=twelve_months_ago_end),
-        "lost_from_proposal": make.deal(stage="proposal", value_usd=4_000),
-        "lost_long_ago": make.deal(stage="lost", value_usd=6_000, close_date=today - timedelta(days=91)),
-        "late": make.deal(stage="qualified", value_usd=50_000, close_date=today - timedelta(days=1)),
-        "moved_back": make.deal(stage="negotiation", value_usd=100_000, close_date=today + timedelta(days=10)),
-        "new": make.deal(stage="new", value_usd=1_000),
+        "won_today": deal(stage="won", value_usd=10_000, close_date=today),
+        "won_first": deal(stage="won", value_usd=20_000, close_date=this_month),
+        "won_last_month": deal(stage="won", value_usd=5_000, close_date=last_month_end),
+        "won_11_months": deal(stage="won", value_usd=7_000, close_date=eleven_months_ago),
+        "won_12_months": deal(stage="won", value_usd=3_000, close_date=twelve_months_ago_end),
+        "lost_from_proposal": deal(stage="proposal", value_usd=4_000),
+        "lost_long_ago": deal(stage="lost", value_usd=6_000, close_date=today - timedelta(days=91)),
+        "late": deal(stage="qualified", value_usd=50_000, close_date=today - timedelta(days=1)),
+        "moved_back": deal(stage="negotiation", value_usd=100_000, close_date=today + timedelta(days=10)),
+        "new": deal(stage="new", value_usd=1_000),
     }
     make.patch_deal(deals["lost_from_proposal"], stage="lost")
     make.patch_deal(deals["moved_back"], stage="proposal")
 
-    contact = make.contact()
     follow_ups = {
         "overdue": make.activity(contact, follow_up_date=today - timedelta(days=2)),
         "today": make.activity(contact, follow_up_date=today),
@@ -49,13 +54,32 @@ def build(make: Make, today: date):
     return deals, follow_ups, contact
 
 
-@pytest.fixture(params=DAYS, ids=lambda d: d.isoformat())
-def setup(request, client_for):
+@pytest.fixture(scope="module", params=DAYS, ids=lambda d: d.isoformat())
+def built(request, tmp_path_factory):
+    """The known data for one day, built once for the module and kept in a file."""
     today = request.param
-    client = client_for(today)
-    make = Make(client)
-    deals, follow_ups, contact = build(make, today)
-    return today, client, make, deals, follow_ups, contact
+    path = tmp_path_factory.mktemp("dashboard") / "built.db"
+    engine = quick_engine(path)
+    with engine.begin() as conn:
+        deals, follow_ups, contact = build(ServiceMake(conn, today, Stamp(noon(today), PERSON["id"])), today)
+    engine.dispose()
+    return today, path, deals, follow_ups, contact
+
+
+@pytest.fixture
+def setup(built, tmp_path):
+    """A copy of the day's known data for each test, so a test that changes it changes only its own."""
+    today, path, deals, follow_ups, contact = built
+    copy = tmp_path / "test.db"
+    shutil.copyfile(path, copy)
+    engine = quick_engine(copy, schema=False)
+    with make_client(engine, today, noon(today)) as client:
+        yield today, client, Make(client), deals, follow_ups, contact, engine
+    engine.dispose()
+
+
+def noon(today: date) -> datetime:
+    return datetime(today.year, today.month, today.day, 15, 0, tzinfo=UTC)
 
 
 def test_headline_figures(setup):
@@ -124,7 +148,7 @@ def test_the_funnel(setup):
 
 
 def test_follow_ups_in_their_groups_with_done_ones_left_out(setup):
-    _, client, _, _, follow_ups, _ = setup
+    _, client, _, _, follow_ups, *_ = setup
     groups = ok(client.get("/api/dashboard"))["follow_ups"]
     ids = {name: [a["id"] for a in group] for name, group in groups.items()}
     assert ids == {
@@ -139,8 +163,8 @@ def test_the_overdue_count(setup):
     assert ok(client.get("/api/dashboard"))["overdue_count"] == 1
 
 
-def test_the_10_newest_entries_with_future_ones_left_out(setup, engine):
-    today, client, make, _, _, contact = setup
+def test_the_10_newest_entries_with_future_ones_left_out(setup):
+    today, client, make, _, _, contact, engine = setup
     for hours in range(1, 9):
         make.activity(
             contact, description=f"{hours} hours ago", occurred_at=f"{today.isoformat()}T{15 - hours:02d}:00:00Z"
@@ -158,7 +182,7 @@ def test_the_10_newest_entries_with_future_ones_left_out(setup, engine):
 
 
 def test_the_figures_follow_a_win_and_a_new_follow_up(setup):
-    today, client, make, deals, _, contact = setup
+    today, client, make, deals, _, contact, _ = setup
     before = ok(client.get("/api/dashboard"))
     make.patch_deal(deals["late"], stage="won")
     make.activity(contact, follow_up_date=today + timedelta(days=2))

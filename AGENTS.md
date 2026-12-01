@@ -17,7 +17,9 @@ At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md`
 
 ## Commands
 
-- `npm run dev`: installs what's missing, starts the backend (port 8000) and the frontend (port 5173), and opens the app
+- `npm run dev`: checks the Supabase settings in `.env` (`DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`; `.env.example` lists them), installs what's missing, starts the backend (port 8000) and the frontend (port 5173) against Supabase, and opens the app. It works on the team's live data, so anything typed while trying a change is real for everyone
+- `npm start`: builds the frontend and runs the app the way Render does, from the backend alone at `http://localhost:8000`, against Supabase
+- `npm run dev:test`: a test-mode copy of the app (a SQLite file of its own and a sign-in of the backend's own, never Supabase) on ports 5175 and 8002, for ui-check. `npm run dev:test -- --stop` stops it
 - `npm run check`: runs every check: formatting (Prettier, ruff format), lint (ESLint, ruff check) with a cyclomatic complexity of at most 15 per function, types (tsc, ty), secrets (gitleaks, which must be installed), then everything `npm test` runs, with at least 80% unit test coverage. It carries on after a failure so you see them all, prints a summary, and exits with 1 if any check failed. Run it before you call a piece of work done; it must pass
   - `npm run check:quick`: the same without the end-to-end tests
   - `npm run format`: fixes the formatting (Prettier for the frontend, ruff format for the backend)
@@ -26,7 +28,8 @@ At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md`
   - One check at a time: `npm run typecheck`, `npm run test:backend`, `npm run test:frontend`, `npm run test:e2e`
   - The end-to-end tests start their own copy of the app on ports 5174 and 8001 with `data/e2e.db`, so they can run while the app is open. They need Google Chrome installed
   - A test left focused with `.only` fails the run, because it would skip every other test
-- `npm run seed`: resets the data to the sample data, after asking for `yes` (`npm run seed -- --yes` skips the question)
+- `npm run seed`: resets the test data (`data/e2e.db`) to the sample data, in test mode only (`ACCOUNTABLE_TESTING=1`), after asking for `yes` (`npm run seed -- --yes` skips the question). It never touches Supabase
+- The tests and ui-check never use `.env` or reach Supabase: they run in test mode
 
 ## Hooks
 
@@ -40,7 +43,7 @@ At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md`
 Two project subagents in `.claude/agents/`, both on Sonnet. Claude Code loads them when a session starts, so restart it after adding or changing one
 
 - **reviewer:** reviews a branch, a commit or a range against `docs/REVIEW.md` and reports its findings by severity. It reads files and runs only commands that read: a hook in its own file (`.claude/hooks/read-only-bash.mjs`) refuses any other shell command. Use it at Deploy for the review
-- **ui-check:** checks the running app in the browser with the Playwright MCP server, page by page in light and dark mode, against the brand skill and the spec, and reports anything off-brand or broken. Start the app with `npm run dev` first. Its screenshots go in `.playwright-mcp/`, which git ignores, and it has no tools that change code
+- **ui-check:** checks the app in the browser with the Playwright MCP server, page by page in light and dark mode, against the brand skill and the spec, and reports anything off-brand or broken. It starts and stops its own test-mode copy with `npm run dev:test`, and signs in as a made-up teammate; a hook in its own file (`.claude/hooks/ui-check-bash.mjs`) refuses any other shell command. Its screenshots go in `.playwright-mcp/`, which git ignores, and it has no tools that change code
 
 ## CI
 

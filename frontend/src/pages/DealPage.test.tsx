@@ -1,7 +1,6 @@
 import { screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { activity, contact, organization } from '../test-utils'
+import { activity, contact, organization, user } from '../test-utils'
 import { deal, renderApp, reply, writes } from './pages-test-helpers'
 
 afterEach(() => {
@@ -73,7 +72,7 @@ describe('DealPage', () => {
       seed,
       routes: { 'PATCH /api/deals/7': { ...platform, stage: 'negotiation', new_customer_name: null } },
     })
-    await userEvent.click(stageButton('Negotiation'))
+    await user().click(stageButton('Negotiation'))
     expect(await screen.findByText('Moved to Negotiation')).toBeInTheDocument()
     expect(writes(sent)).toEqual([{ method: 'PATCH', path: '/api/deals/7', body: { stage: 'negotiation' } }])
   })
@@ -83,7 +82,7 @@ describe('DealPage', () => {
       seed,
       routes: { 'PATCH /api/deals/7': { ...platform, stage: 'won', new_customer_name: 'Dana Whitfield' } },
     })
-    await userEvent.click(stageButton('Won'))
+    await user().click(stageButton('Won'))
     expect(await screen.findByText('Marked as won. Dana Whitfield is now a customer.')).toBeInTheDocument()
   })
 
@@ -92,14 +91,14 @@ describe('DealPage', () => {
       seed,
       routes: { 'PATCH /api/deals/7': () => reply(409, { detail: 'This deal was changed elsewhere.', fields: {} }) },
     })
-    await userEvent.click(stageButton('Lost'))
+    await user().click(stageButton('Lost'))
     expect(await screen.findByText('This deal was changed elsewhere.')).toBeInTheDocument()
     expect(stageButton('Lost')).toBeEnabled()
   })
 
   it('does nothing when its own stage is clicked', async () => {
     const { sent } = renderApp('/deals/7', { seed })
-    await userEvent.click(stageButton('Proposal'))
+    await user().click(stageButton('Proposal'))
     expect(writes(sent)).toEqual([])
   })
 
@@ -117,7 +116,7 @@ describe('DealPage', () => {
 
   it('opens its form, filled in, from Edit', async () => {
     renderApp('/deals/7', { seed })
-    await userEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    await user().click(screen.getByRole('button', { name: 'Edit' }))
     const dialog = screen.getByRole('dialog', { name: 'Edit deal' })
     expect(within(dialog).getByLabelText('Name')).toHaveValue('Platform subscription, 3 years')
     expect(within(dialog).getByLabelText('Stage')).toHaveValue('proposal')
@@ -125,7 +124,7 @@ describe('DealPage', () => {
 
   it('logs an activity on it', async () => {
     renderApp('/deals/7', { seed })
-    await userEvent.click(screen.getByRole('button', { name: 'Log activity' }))
+    await user().click(screen.getByRole('button', { name: 'Log activity' }))
     expect(screen.getByRole('dialog', { name: 'Log activity' })).toHaveAccessibleDescription(
       'On Platform subscription, 3 years',
     )
@@ -140,14 +139,14 @@ describe('DealPage', () => {
         'GET /api/deals': [late, won],
       },
     })
-    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    await user().click(screen.getByRole('button', { name: 'Delete' }))
     const dialog = screen.getByRole('dialog', { name: 'Delete Platform subscription, 3 years?' })
     expect(
       await within(dialog).findByText(
         "Delete Platform subscription, 3 years? This also deletes 3 activities. This can't be undone.",
       ),
     ).toBeInTheDocument()
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
+    await user().click(within(dialog).getByRole('button', { name: 'Delete' }))
     expect(await screen.findByText('Deal deleted')).toBeInTheDocument()
     expect(address()).toBe('/deals')
     expect(await screen.findByRole('heading', { level: 1, name: 'Deals' })).toBeInTheDocument()
@@ -159,7 +158,7 @@ describe('DealPage', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Deal not found' })).toBeInTheDocument()
     expect(screen.getByText("This deal doesn't exist any more.")).toBeInTheDocument()
     expect(sent).toEqual([])
-    await userEvent.click(screen.getByRole('link', { name: 'Go to Deals' }))
+    await user().click(screen.getByRole('link', { name: 'Go to Deals' }))
     expect(address()).toBe('/deals')
   })
 
@@ -167,5 +166,24 @@ describe('DealPage', () => {
     renderApp('/deals/9', { routes: { 'GET /api/deals': [won] } })
     expect(screen.getByRole('heading', { level: 1, name: 'Loading…' })).toBeInTheDocument()
     expect(await screen.findByRole('heading', { level: 1, name: 'Support renewal' })).toBeInTheDocument()
+  })
+})
+
+describe('who added it', () => {
+  it('says who added it, and nothing more until it has changed', () => {
+    renderApp('/deals/7', { seed })
+    expect(screen.getByTestId('added-by')).toHaveTextContent(/^Added by Maya Ito on Nov 1, 2026\.$/)
+  })
+
+  it('says who changed it last, once someone has', () => {
+    const changed = {
+      ...platform,
+      updated_at: '2026-11-27T09:30:00Z',
+      updated_by: { id: 'user-leo', name: 'Leo Martins' },
+    }
+    renderApp('/deals/7', { seed: { ...seed, deals: seed.deals.map((r) => (r.id === changed.id ? changed : r)) } })
+    expect(screen.getByTestId('added-by')).toHaveTextContent(
+      'Added by Maya Ito on Nov 1, 2026. Last changed by Leo Martins on Nov 27, 2026.',
+    )
   })
 })

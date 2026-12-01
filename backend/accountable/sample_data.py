@@ -14,6 +14,30 @@ from calendar import monthrange
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
+# ---------- Teammates ----------
+
+
+@dataclass(frozen=True)
+class Teammate:
+    id: str
+    email: str
+    full_name: str
+
+
+# The made-up teammates of decision 11, with fixed made-up ids. They added and changed the
+# sample records. They aren't Supabase accounts; in test mode the tests sign in as them.
+TEAMMATES: list[Teammate] = [
+    Teammate("00000000-0000-4000-8000-000000000001", "maya.ito@example.com", "Maya Ito"),
+    Teammate("00000000-0000-4000-8000-000000000002", "jordan.hayes@example.com", "Jordan Hayes"),
+    Teammate("00000000-0000-4000-8000-000000000003", "leo.martins@example.com", "Leo Martins"),
+]
+
+
+def teammate(n: int) -> Teammate:
+    """The teammates in turn, so each adds some of every kind of record."""
+    return TEAMMATES[n % len(TEAMMATES)]
+
+
 # ---------- Organizations and contacts ----------
 
 

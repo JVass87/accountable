@@ -37,3 +37,27 @@ test('no section scrolls sideways in a 1280-pixel window, scrollbar included', a
     expect.soft(content, `${name} is ${content - inside} pixels wider than the window`).toBeLessThanOrEqual(inside)
   }
 })
+
+test('the band’s date stays on one line and the menu button stays round, in a 1280-pixel window', async ({ page }) => {
+  // The band is full at 1280 wide: the search field narrows so that nothing else is squeezed.
+  await page.goto('/')
+  await expect(sections.Dashboard(page)).toBeVisible()
+  const band = page.getByTestId('band')
+  const date = await band.locator('time').boundingBox()
+  expect(date!.height, 'the date is on one line').toBeLessThan(20)
+  const menu = await band.getByRole('button', { name: 'Menu for Maya Ito' }).boundingBox()
+  expect([menu!.width, menu!.height]).toEqual([32, 32])
+  const search = await band.getByRole('combobox').boundingBox()
+  expect(search!.width).toBeGreaterThanOrEqual(140)
+})
+
+test.describe('signed out', () => {
+  test.use({ signedIn: false })
+
+  test('the sign-in screen doesn’t scroll sideways in a 1280-pixel window either', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByRole('form', { name: 'Sign in' })).toBeVisible()
+    const { inside, content } = await widths(page)
+    expect(content).toBeLessThanOrEqual(inside)
+  })
+})

@@ -26,7 +26,7 @@ Accountable has five sections:
 
 Everyone signs in with their email and password (3.14). Every page has a search field that finds any organization, contact or deal (3.16), and a menu under your initials with the theme and signing out (3.15).
 
-It keeps four kinds of record (3.1), each showing who added it, deletes with clear rules (3.6), rolls activity up into timelines (3.4), tracks follow-ups (3.5), comes with sample data (3.11), and has light, dark and system themes (3.13). It runs on the web on Render, with its sign-in and data on Supabase (4.10), and one team time zone gives everyone the same today (decision 14). One command runs it on your own computer, and one resets it (2).
+It keeps four kinds of record (3.1), each showing who added it, deletes with clear rules (3.6), rolls activity up into timelines (3.4), tracks follow-ups (3.5), comes with sample data (3.11), and has light, dark and system themes (3.13). It runs on the web on Render, with its sign-in and data on Supabase (4.10), and one team time zone gives everyone the same today (decision 14). One command runs it on your own computer, and in test mode another resets its test data (2).
 
 Not in Accountable yet: roles and permissions, since everyone can do everything; signing up, resetting a password, or signing in with Google or a magic link; a history of every change; a layout for phones; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data. Section 5 says what's planned for later.
 

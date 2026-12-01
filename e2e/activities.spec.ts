@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures'
-import { dialog, expectToast, findByName, openSection } from './helpers'
+import { card, dialog, dragCard, expectToast, findByName, openSection } from './helpers'
 
 function inDays(n: number): string {
   const date = new Date()
@@ -95,4 +95,35 @@ test('a stage change shows in the deal’s and the contact’s timelines and in 
   await expect(recent).toContainText('Moved from Qualified to Proposal')
   await expect(recent).toContainText('Document vault licences')
   await expect(recent).toContainText('Just now')
+})
+
+test('a note logged on a deal shows Maya Ito on its timeline entry', async ({ page, request }) => {
+  const deal = await findByName(request, 'deals', 'Compliance module')
+  await page.goto(`/deals/${deal.id}`)
+  await page.getByRole('button', { name: 'Log activity' }).click()
+  const form = dialog(page, 'Log activity')
+  await form.getByLabel('Description').fill('Sent the compliance checklist.')
+  await form.getByRole('button', { name: 'Save' }).click()
+  await expectToast(page, 'Activity logged')
+  const entry = page
+    .getByRole('region', { name: 'Timeline' })
+    .getByTestId('timeline-entry')
+    .filter({ hasText: 'Sent the compliance checklist.' })
+  await expect(entry).toContainText('by Maya Ito')
+})
+
+test('a drag to Won shows who moved the deal, on its timeline and its page', async ({ page, request }) => {
+  await page.goto('/pipeline')
+  const route = card(page, 'Route planning licences', 'Meridian Logistics')
+  await dragCard(page, route, card(page, 'Mobile banking licences', 'Tidewater Credit Union'), 'top')
+  await expectToast(page, 'Marked as won. Dana Whitfield is now a customer.')
+
+  const deal = await findByName(request, 'deals', 'Route planning licences')
+  await page.goto(`/deals/${deal.id}`)
+  const move = page
+    .getByRole('region', { name: 'Timeline' })
+    .getByTestId('timeline-entry')
+    .filter({ hasText: /to Won$/ })
+  await expect(move).toContainText('by Maya Ito')
+  await expect(page.getByTestId('added-by')).toContainText('Last changed by Maya Ito')
 })

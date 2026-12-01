@@ -5,7 +5,7 @@ import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import { useSaveActivity } from '../../api/queries'
 import type { Activity, LoggedKind } from '../../api/types'
-import { toLocalInput } from '../../lib/dates'
+import { fromZonedInput, toZonedInput } from '../../lib/dates'
 import { type ActivityValues, activitySchema } from '../../lib/schemas'
 import { Dialog } from '../Dialog'
 import { applyServerErrors, Field, FormError, FormFooter, Input, TextArea } from './Field'
@@ -34,7 +34,8 @@ function valuesFor(activity?: Activity): ActivityValues {
   return {
     kind: activity && activity.kind !== 'stage_change' ? activity.kind : 'note',
     description: activity?.description ?? '',
-    occurred_at: toLocalInput(activity ? new Date(activity.occurred_at) : new Date()),
+    // When is the team's date and time (decision 14), wherever this computer is.
+    occurred_at: toZonedInput(activity ? activity.occurred_at : new Date()),
     follow_up_date: activity?.follow_up_date ?? '',
     follow_up_done: activity?.follow_up_done ?? false,
   }
@@ -91,7 +92,7 @@ function ActivityFields({ activity, on, save, onSaved }: ActivityFieldsProps) {
     const input = {
       kind: values.kind,
       description: values.description.trim(),
-      occurred_at: new Date(values.occurred_at).toISOString(),
+      occurred_at: fromZonedInput(values.occurred_at),
       follow_up_date: values.follow_up_date || null,
       follow_up_done: values.follow_up_date ? values.follow_up_done : false,
       ...(activity ? {} : { contact_id: on?.contactId ?? null, deal_id: on?.dealId ?? null }),

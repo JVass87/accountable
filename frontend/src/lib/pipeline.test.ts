@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Deal, Pipeline, StageKey } from '../api/types'
 import { boardFigures, columnFigures, moveCard, placeOf } from './pipeline'
 import { STAGE_KEYS, usualProbability } from './stages'
+import { MAYA } from '../test-utils'
 
 const today = '2026-11-27'
 
@@ -23,6 +24,8 @@ function deal(id: number, stage: StageKey, value: number, closeDate = '2026-12-3
     board_position: 0,
     created_at: '',
     updated_at: '',
+    created_by: MAYA,
+    updated_by: MAYA,
   }
 }
 

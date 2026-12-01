@@ -1,13 +1,14 @@
-"""The JSON API of spec 4.3. Each route is a thin layer over a service."""
+"""The JSON API of spec 4.3. Each route is a thin layer over a service.
 
-from collections.abc import Iterator
-from datetime import date, datetime
+Every route here needs a signed-in person (spec 4.9). The two that don't are in auth.py (decision 16).
+"""
+
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Request, Response
-from sqlalchemy import Connection
+from fastapi import APIRouter, Depends, Response
 
-from . import clock
+from .auth import CurrentUser, current_user
+from .dependencies import Conn, Now, Today
 from .schemas import (
     ActivityCreate,
     ActivityOut,
@@ -24,6 +25,7 @@ from .schemas import (
     DealOut,
     DealSaved,
     DealUpdate,
+    Me,
     OrganizationCreate,
     OrganizationDeleteCheck,
     OrganizationDetail,
@@ -38,34 +40,23 @@ from .services import deals as deal_service
 from .services import organizations as organization_service
 from .services import pipeline as pipeline_service
 from .services import timelines as timeline_service
+from .stamp import Stamp
 
 
-def get_conn(request: Request) -> Iterator[Connection]:
-    """One transaction per request: committed if the route succeeds, rolled back if it raises."""
-    with request.app.state.engine.begin() as conn:
-        yield conn
+def get_stamp(person: CurrentUser, now: Now) -> Stamp:
+    """Now, and the signed-in person: who and when for every change."""
+    return Stamp(now, person.id)
 
 
-def get_today() -> date:
-    return clock.today()
+StampNow = Annotated[Stamp, Depends(get_stamp)]
+
+router = APIRouter(prefix="/api", dependencies=[Depends(current_user)])
 
 
-def get_now() -> datetime:
-    return clock.now_utc()
-
-
-# scope="function" commits before the response is sent, so the next request sees the change.
-Conn = Annotated[Connection, Depends(get_conn, scope="function")]
-Today = Annotated[date, Depends(get_today)]
-Now = Annotated[datetime, Depends(get_now)]
-
-router = APIRouter(prefix="/api")
-
-
-@router.get("/health")
-def health(today: Today) -> dict[str, str]:
-    """Says the backend is up."""
-    return {"status": "ok", "today": today.isoformat()}
+@router.get("/me", response_model=Me)
+def me(person: CurrentUser) -> Any:
+    """The signed-in person."""
+    return {"id": person.id, "email": person.email, "full_name": person.full_name}
 
 
 # ---------- Organizations ----------
@@ -77,8 +68,8 @@ def list_organizations(conn: Conn) -> Any:
 
 
 @router.post("/organizations", response_model=OrganizationDetail, status_code=201)
-def create_organization(body: OrganizationCreate, conn: Conn, today: Today, now: Now) -> Any:
-    return organization_service.create_organization(conn, body, today, now)
+def create_organization(body: OrganizationCreate, conn: Conn, today: Today, stamp: StampNow) -> Any:
+    return organization_service.create_organization(conn, body, today, stamp)
 
 
 @router.get("/organizations/{organization_id}", response_model=OrganizationDetail)
@@ -87,8 +78,10 @@ def get_organization(organization_id: int, conn: Conn, today: Today) -> Any:
 
 
 @router.patch("/organizations/{organization_id}", response_model=OrganizationDetail)
-def update_organization(organization_id: int, body: OrganizationUpdate, conn: Conn, today: Today, now: Now) -> Any:
-    return organization_service.update_organization(conn, organization_id, body, today, now)
+def update_organization(
+    organization_id: int, body: OrganizationUpdate, conn: Conn, today: Today, stamp: StampNow
+) -> Any:
+    return organization_service.update_organization(conn, organization_id, body, today, stamp)
 
 
 @router.delete("/organizations/{organization_id}", status_code=204)
@@ -116,8 +109,8 @@ def list_contacts(conn: Conn) -> Any:
 
 
 @router.post("/contacts", response_model=ContactDetail, status_code=201)
-def create_contact(body: ContactCreate, conn: Conn, today: Today, now: Now) -> Any:
-    return contact_service.create_contact(conn, body, today, now)
+def create_contact(body: ContactCreate, conn: Conn, today: Today, stamp: StampNow) -> Any:
+    return contact_service.create_contact(conn, body, today, stamp)
 
 
 @router.get("/contacts/{contact_id}", response_model=ContactDetail)
@@ -126,8 +119,8 @@ def get_contact(contact_id: int, conn: Conn, today: Today) -> Any:
 
 
 @router.patch("/contacts/{contact_id}", response_model=ContactDetail)
-def update_contact(contact_id: int, body: ContactUpdate, conn: Conn, today: Today, now: Now) -> Any:
-    return contact_service.update_contact(conn, contact_id, body, today, now)
+def update_contact(contact_id: int, body: ContactUpdate, conn: Conn, today: Today, stamp: StampNow) -> Any:
+    return contact_service.update_contact(conn, contact_id, body, today, stamp)
 
 
 @router.delete("/contacts/{contact_id}", status_code=204)
@@ -155,8 +148,8 @@ def list_deals(conn: Conn, today: Today) -> Any:
 
 
 @router.post("/deals", response_model=DealSaved, status_code=201)
-def create_deal(body: DealCreate, conn: Conn, today: Today, now: Now) -> Any:
-    return deal_service.create_deal(conn, body, today, now)
+def create_deal(body: DealCreate, conn: Conn, today: Today, stamp: StampNow) -> Any:
+    return deal_service.create_deal(conn, body, today, stamp)
 
 
 @router.get("/deals/{deal_id}", response_model=DealOut)
@@ -165,8 +158,8 @@ def get_deal(deal_id: int, conn: Conn, today: Today) -> Any:
 
 
 @router.patch("/deals/{deal_id}", response_model=DealSaved)
-def update_deal(deal_id: int, body: DealUpdate, conn: Conn, today: Today, now: Now) -> Any:
-    return deal_service.update_deal(conn, deal_id, body, today, now)
+def update_deal(deal_id: int, body: DealUpdate, conn: Conn, today: Today, stamp: StampNow) -> Any:
+    return deal_service.update_deal(conn, deal_id, body, today, stamp)
 
 
 @router.delete("/deals/{deal_id}", status_code=204)
@@ -186,8 +179,8 @@ def deal_timeline(deal_id: int, conn: Conn) -> Any:
 
 
 @router.post("/deals/{deal_id}/move", response_model=DealSaved)
-def move_deal(deal_id: int, body: DealMove, conn: Conn, today: Today, now: Now) -> Any:
-    return pipeline_service.move(conn, deal_id, body.stage, body.before_deal_id, today, now)
+def move_deal(deal_id: int, body: DealMove, conn: Conn, today: Today, stamp: StampNow) -> Any:
+    return pipeline_service.move(conn, deal_id, body.stage, body.before_deal_id, today, stamp)
 
 
 # ---------- Pipeline and dashboard ----------
@@ -207,13 +200,13 @@ def dashboard(conn: Conn, today: Today, now: Now) -> Any:
 
 
 @router.post("/activities", response_model=ActivityOut, status_code=201)
-def create_activity(body: ActivityCreate, conn: Conn, now: Now) -> Any:
-    return activity_service.create_activity(conn, body, now)
+def create_activity(body: ActivityCreate, conn: Conn, stamp: StampNow) -> Any:
+    return activity_service.create_activity(conn, body, stamp)
 
 
 @router.patch("/activities/{activity_id}", response_model=ActivityOut)
-def update_activity(activity_id: int, body: ActivityUpdate, conn: Conn, now: Now) -> Any:
-    return activity_service.update_activity(conn, activity_id, body, now)
+def update_activity(activity_id: int, body: ActivityUpdate, conn: Conn, stamp: StampNow) -> Any:
+    return activity_service.update_activity(conn, activity_id, body, stamp)
 
 
 @router.delete("/activities/{activity_id}", status_code=204)

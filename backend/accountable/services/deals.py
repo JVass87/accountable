@@ -1,6 +1,6 @@
 """Deals: list, get, create, update, delete-check and delete (spec 3.1, 3.3 and 3.6)."""
 
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from typing import Any
 
 from sqlalchemy import ColumnElement, Connection, delete, func, select, update
@@ -9,7 +9,9 @@ from ..db import insert_row
 from ..errors import AppError, invalid, not_found
 from ..schemas import DealCreate, DealUpdate
 from ..stages import CLOSED_STAGES, OPEN_STAGES, USUAL_PROBABILITY, apply_stage_change, ordered_ids, renumber
+from ..stamp import Stamp
 from ..tables import activities, contacts, deals, organizations
+from .users import join_people
 
 REQUIRED_ON_UPDATE = {
     "name": "Enter a name.",
@@ -24,15 +26,18 @@ REQUIRED_ON_UPDATE = {
 
 def deal_query() -> Any:
     """Deals with their organization's and main contact's names."""
+    from_, people = join_people(
+        deals,
+        deals.join(organizations, organizations.c.id == deals.c.organization_id).join(
+            contacts, contacts.c.id == deals.c.contact_id
+        ),
+    )
     return select(
         deals,
         organizations.c.name.label("organization_name"),
         contacts.c.name.label("contact_name"),
-    ).select_from(
-        deals.join(organizations, organizations.c.id == deals.c.organization_id).join(
-            contacts, contacts.c.id == deals.c.contact_id
-        )
-    )
+        *people,
+    ).select_from(from_)
 
 
 def is_late(stage: str, close_date: date, today: date) -> bool:
@@ -80,15 +85,16 @@ def _check_links(conn: Connection, organization_id: int, contact_id: int) -> Non
     raise invalid("contact_id", "Choose one of this organization's contacts.")
 
 
-def _make_customer(conn: Connection, contact_id: int, now: datetime) -> str | None:
+def make_customer(conn: Connection, contact_id: int, stamp: Stamp) -> str | None:
+    """Winning makes the main contact a customer, a change to the contact. Returns their name if it did."""
     contact = conn.execute(select(contacts.c.name, contacts.c.status).where(contacts.c.id == contact_id)).one()
     if contact.status == "customer":
         return None
-    conn.execute(update(contacts).where(contacts.c.id == contact_id).values(status="customer", updated_at=now))
+    conn.execute(update(contacts).where(contacts.c.id == contact_id).values(status="customer", **stamp.changed()))
     return contact.name
 
 
-def create_deal(conn: Connection, body: DealCreate, today: date, now: datetime) -> dict[str, Any]:
+def create_deal(conn: Connection, body: DealCreate, today: date, stamp: Stamp) -> dict[str, Any]:
     _check_links(conn, body.organization_id, body.contact_id)
     closed = body.stage in CLOSED_STAGES
     probability = USUAL_PROBABILITY[body.stage] if closed or body.probability is None else body.probability
@@ -96,7 +102,7 @@ def create_deal(conn: Connection, body: DealCreate, today: date, now: datetime) 
     if closed and close_date > today:
         raise invalid("close_date", "A won or lost deal can't close in the future.")
 
-    new_customer = _make_customer(conn, body.contact_id, now) if body.stage == "won" else None
+    new_customer = make_customer(conn, body.contact_id, stamp) if body.stage == "won" else None
     deal_id = insert_row(
         conn,
         deals,
@@ -108,15 +114,14 @@ def create_deal(conn: Connection, body: DealCreate, today: date, now: datetime) 
         probability=probability,
         close_date=close_date,
         board_position=-1,
-        created_at=now,
-        updated_at=now,
+        **stamp.added(),
     )
     # A new deal goes to the top of its column.
     renumber(conn, body.stage, [deal_id, *[i for i in ordered_ids(conn, body.stage) if i != deal_id]])
     return {**get_deal(conn, deal_id, today), "new_customer_name": new_customer}
 
 
-def update_deal(conn: Connection, deal_id: int, body: DealUpdate, today: date, now: datetime) -> dict[str, Any]:
+def update_deal(conn: Connection, deal_id: int, body: DealUpdate, today: date, stamp: Stamp) -> dict[str, Any]:
     deal = find_deal(conn, deal_id)
     data = body.model_dump(exclude_unset=True)
     for field, message in REQUIRED_ON_UPDATE.items():
@@ -130,14 +135,14 @@ def update_deal(conn: Connection, deal_id: int, body: DealUpdate, today: date, n
 
     # Name, value and links first, so a win makes the new main contact a customer.
     basics = {k: data[k] for k in ("name", "value_usd", "organization_id", "contact_id") if k in data}
-    conn.execute(update(deals).where(deals.c.id == deal_id).values(**basics, updated_at=now))
+    conn.execute(update(deals).where(deals.c.id == deal_id).values(**basics, **stamp.changed()))
     deal = find_deal(conn, deal_id)
 
     new_customer = None
     new_stage = data.get("stage", deal["stage"])
     if new_stage != deal["stage"]:
         new_customer = apply_stage_change(
-            conn, deal, new_stage, data.get("probability"), data.get("close_date"), today, now
+            conn, deal, new_stage, data.get("probability"), data.get("close_date"), today, stamp
         )
     else:
         changes: dict[str, Any] = {}
@@ -148,7 +153,7 @@ def update_deal(conn: Connection, deal_id: int, body: DealUpdate, today: date, n
                 raise invalid("close_date", "A won or lost deal can't close in the future.")
             changes["close_date"] = data["close_date"]
         if changes:
-            conn.execute(update(deals).where(deals.c.id == deal_id).values(**changes, updated_at=now))
+            conn.execute(update(deals).where(deals.c.id == deal_id).values(**changes, **stamp.changed()))
     return {**get_deal(conn, deal_id, today), "new_customer_name": new_customer}
 
 
