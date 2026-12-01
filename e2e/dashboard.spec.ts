@@ -77,8 +77,8 @@ test('the overdue badge matches the Overdue group', async ({ page }) => {
     .getByRole('region', { name: 'Follow-ups' })
     .getByRole('region', { name: 'Overdue' })
     .getByRole('listitem')
-  const count = await overdue.count()
-  expect(count).toBe(4)
+  const count = 4
+  await expect(overdue).toHaveCount(count)
   const badge = page.getByTestId('overdue-badge')
   await expect(badge).toHaveText(`${count} overdue follow-ups`)
   await expect(page.getByRole('region', { name: 'Follow-ups' })).toContainText(`${count} overdue`)

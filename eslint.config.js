@@ -25,6 +25,7 @@ export default defineConfig([
     'docs/',
     'assets/',
     '**/coverage/',
+    'frontend/dist/',
     'test-results/',
     'playwright-report/',
   ]),
