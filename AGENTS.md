@@ -11,7 +11,7 @@ Read `docs/spec.md` first. It's a short summary of the whole product as it stand
 - `docs/STATUS.md`: what's done so far
 - `docs/changes/<branch name>/`: each change has a folder named after its branch (`git branch --show-current`), with its `intent.md` (what the change is for) and `plan.md` (how it's built). Read only the current change's folder. The others record past changes, so don't read them
 
-Update `docs/STATUS.md` when you finish a piece of work. Keep the spec up to date in the same change: if the work adds to the spec or departs from it, update each area file it affects, including the tests that `docs/specs/testing.md` lists, and `docs/spec.md` too when the summary or the index changes. A new area file goes in the index. A section or decision keeps its number when it moves, because the code cites it
+Update `docs/STATUS.md` when you finish a piece of work. Keep the spec up to date in the same change: if the work adds to the spec or departs from it, update each area file it affects, including the tests that `docs/specs/testing.md` lists, and `docs/spec.md` too when the summary or the index changes. A new area file goes in the index. A section or decision keeps its number when it moves, because the code cites it. Update `docs/TECH_STACK.md` too when the change alters the stack. If you find the spec or `docs/TECH_STACK.md` disagreeing with the code, such as on a limit or a setting, make them agree in the same change; if that's outside what you were asked, add it to "Left over" in `docs/STATUS.md`, so it isn't lost in a report
 
 At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md` to improve the harness
 
@@ -36,6 +36,7 @@ At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md`
 - **Pre-commit (lefthook, `lefthook.yml`), which `npm install` installs:** each `git commit` formats the staged files (Prettier, ruff format) and stages the result, then runs ESLint and ruff check on the staged files, tsc and ty on the whole project, and gitleaks on the staged changes. It leaves out the tests to stay quick. If it fails, fix what it found; don't skip it with `--no-verify`
 - **Claude Code (`.claude/settings.json`, scripts in `.claude/hooks/`):**
   - When Claude finishes a turn, `npm run check:quick` runs. If it fails, Claude gets the failures and keeps working, once: the next time it finishes, it stops whatever the result
+  - So don't finish a turn while a check or the tests run in the background: the hook's run overlaps it, and both fail, because Vitest refuses a second coverage run in the same folder and the extra load pushes unit tests past their one-second limit. Run them in the foreground (a timeout of up to 10 minutes covers `npm run check`; if it might not, run `npm run check:quick` and `npm run test:e2e` one after the other). A turn that waits for ui-check ends while its app and browser run, so if the hook's run then fails on time alone, run `npm run check:quick` again once ui-check has finished, before treating the failure as real
   - Edits to `.env` and `.env.local` and the like (not `.env.example`) are refused, and so is any shell command that names one. Tell the user what to change, and they edit it themselves
 
 ## Subagents
